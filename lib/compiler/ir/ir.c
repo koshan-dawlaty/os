@@ -204,8 +204,8 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
         case TOKEN_INCREMENT:
             ir_add_instruction(
                 program,
-                ir_inst_alloc_op(IR_OP_ADD, value,
-                                 value, ir_value_alloc_immediate(program, 1)));
+                ir_inst_alloc_op(IR_OP_ADD, value, value,
+                                 ir_value_alloc_immediate(program, 1)));
             break;
         default:
             PANIC("invalid unary operator %s",
@@ -306,7 +306,6 @@ void ir_generate_expr_assign(struct ir_program *program, struct ast_expr *expr)
      * and
      * 1 + printf(...)
      */
-    logd("type:%d", expr->type);
     ASSERT((expr->type == AST_EXPRESSION_OPERATOR &&
             expr->operator == TOKEN_ASSIGN) ||
                expr->type == AST_EXPRESSION_UNARY_OPERATOR,
@@ -354,6 +353,49 @@ void ir_generate_expr_assign(struct ir_program *program, struct ast_expr *expr)
     /* array_macro_append(&var->values, version); */
 }
 
+void ir_generate_if_chain(struct ir_program *program, struct list* entries)
+{
+    /* FIXME: there should maybe be a better way of allocating labels, doing it
+     * like this means that you need to change the instruction that is passed as
+     * null in the program->labels array when you actually use it.
+     */
+    struct ir_value *end_label = ir_value_alloc_label(program, NULL);
+
+
+    struct list *pos;
+    list_for_each(pos, entries)
+    {
+        struct ast_if_chain_entry *ent =
+            containerof(pos, struct ast_if_chain_entry, list);
+        struct ir_value *condition = ir_value_alloc_reg(program);
+        ir_generate_expr(program, condition, ent->expr);
+
+        program->current_scope_depth++;
+
+        struct ir_instruction *jump_op =
+            ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
+        ir_add_instruction(program, jump_op);
+
+
+        ir_generate_block(program, &ent->block);
+
+        ir_add_instruction(program,
+                           ir_inst_alloc_op(IR_OP_JMP, end_label, NULL, NULL));
+
+        jump_op->op.two = ir_generate_label(program);
+
+        program->current_scope_depth--;
+    }
+
+	/* add end_label as a label to the program */
+    struct ir_instruction *current = IR_PROGRAM_CURRENT_INS(program);
+    program->labels.items[end_label->label.label_num] =
+        (struct ir_label){current};
+    struct ir_instruction *label_inst =
+        ir_inst_alloc_label(end_label->label.label_num);
+    list_push_end(&label_inst->list, &program->instructions);
+}
+
 void ir_generate_statement(struct ir_program *program,
                            struct ast_statement *statement)
 {
@@ -365,19 +407,7 @@ void ir_generate_statement(struct ir_program *program,
 
         break;
     case AST_STATEMENT_IF:;
-        struct ir_value *if_val = ir_value_alloc_reg(program);
-        ir_generate_expr(program, if_val, statement->block_expr);
-
-        program->current_scope_depth++;
-
-        struct ir_instruction *jump_op =
-            ir_inst_alloc_op(IR_OP_JZ, if_val, NULL, NULL);
-        ir_add_instruction(program, jump_op);
-
-        ir_generate_block(program, &statement->block);
-        jump_op->op.two = ir_generate_label(program);
-
-        program->current_scope_depth--;
+        ir_generate_if_chain(program, &statement->if_chain.entries);
 
         break;
     case AST_STATEMENT_WHILE:
@@ -387,12 +417,12 @@ void ir_generate_statement(struct ir_program *program,
         program->current_scope_depth++;
 
         struct ir_value *condition = ir_value_alloc_reg(program);
-        ir_generate_expr(program, condition, statement->block_expr);
+        ir_generate_expr(program, condition, statement->while_statement.expr);
 
         struct ir_instruction *cond_jump_op =
             ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
         ir_add_instruction(program, cond_jump_op);
-        ir_generate_block(program, &statement->block);
+        ir_generate_block(program, &statement->while_statement.block);
 
         ir_add_instruction(program,
                            ir_inst_alloc_op(IR_OP_JMP, loop_start, NULL, NULL));
@@ -404,18 +434,18 @@ void ir_generate_statement(struct ir_program *program,
 
     case AST_STATEMENT_FOR:
     {
-        ir_generate_expr_assign(program, statement->for_expr.expr1);
+        ir_generate_expr_assign(program, statement->for_statement.expr1);
         struct ir_value *start_label = ir_generate_label(program);
 
         struct ir_value *condition = ir_value_alloc_reg(program);
-        ir_generate_expr(program, condition, statement->for_expr.expr2);
+        ir_generate_expr(program, condition, statement->for_statement.expr2);
 
         struct ir_instruction *cond_jump_op =
             ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
         ir_add_instruction(program, cond_jump_op);
 
-        ir_generate_block(program, &statement->block);
-        ir_generate_expr_assign(program, statement->for_expr.expr3);
+        ir_generate_block(program, &statement->for_statement.block);
+        ir_generate_expr_assign(program, statement->for_statement.expr3);
         ir_add_instruction(
             program, ir_inst_alloc_op(IR_OP_JMP, start_label, NULL, NULL));
 

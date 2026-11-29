@@ -1,3 +1,4 @@
+#include "unistd.h"
 #include <container_of.h>
 #include <init.h>
 #include <lib/array.h>
@@ -497,15 +498,17 @@ void ast_statement_free(struct ast_statement *statement)
         ast_expr_free(statement->expr);
         break;
     case AST_STATEMENT_IF:
+        logw("free for ast if statement not implemented");
+        break;
     case AST_STATEMENT_WHILE:
-        ast_expr_free(statement->block_expr);
-        ast_statements_free(&statement->block);
+        ast_expr_free(statement->while_statement.expr);
+        ast_statements_free(&statement->while_statement.block);
         break;
     case AST_STATEMENT_FOR:
-        ast_expr_free(statement->for_expr.expr1);
-        ast_expr_free(statement->for_expr.expr2);
-        ast_expr_free(statement->for_expr.expr3);
-        ast_statements_free(&statement->block);
+        ast_expr_free(statement->for_statement.expr1);
+        ast_expr_free(statement->for_statement.expr2);
+        ast_expr_free(statement->for_statement.expr3);
+        ast_statements_free(&statement->for_statement.block);
         break;
     case AST_STATEMENT_DECLARE:
         free(statement->varname);
@@ -549,21 +552,43 @@ ast_statement_alloc_declaration(struct ast_type *type, const char *varname,
 struct ast_statement *ast_statement_alloc_block_for(bool first_is_statement)
 {
     struct ast_statement *out = malloc(sizeof(struct ast_statement));
-    list_init_head(&out->block);
+    list_init_head(&out->for_statement.block);
     out->type = AST_STATEMENT_FOR;
-    out->for_expr.first_is_statement = first_is_statement;
+    out->for_statement.first_is_statement = first_is_statement;
     out->list = LIST_INIT();
 
     return out;
 }
 
-struct ast_statement *ast_statement_alloc_block(enum ast_statement_type type,
-                                                struct ast_expr *block_expr)
+struct ast_statement *ast_statement_alloc_while(struct ast_expr *condition)
 {
     struct ast_statement *out = malloc(sizeof(struct ast_statement));
-    list_init_head(&out->block);
-    out->type = type;
-    out->block_expr = block_expr;
+    list_init_head(&out->while_statement.block);
+    out->type = AST_STATEMENT_WHILE;
+    out->while_statement.expr = condition;
+    out->list = LIST_INIT();
+
+    return out;
+}
+
+struct ast_if_chain_entry *ast_if_chain_entry_alloc(struct ast_expr *expr)
+{
+    struct ast_if_chain_entry *entry =
+        malloc(sizeof(struct ast_if_chain_entry));
+    entry->expr = expr;
+    entry->list = LIST_INIT();
+    list_init_head(&entry->block);
+    return entry;
+}
+
+struct ast_statement *ast_statement_alloc_if(struct ast_expr *condition)
+{
+    struct ast_statement *out = malloc(sizeof(struct ast_statement));
+    out->type = AST_STATEMENT_IF;
+    list_init_head(&out->if_chain.entries);
+
+    list_push(&ast_if_chain_entry_alloc(condition)->list,
+              &out->if_chain.entries);
     out->list = LIST_INIT();
 
     return out;
@@ -863,6 +888,19 @@ end:;
     return retval;
 }
 
+static bool ast_check_close_paren(struct ast_parser *parser,
+                                  struct ast_error **err)
+{
+    struct token *close_paren = parser_advance(parser);
+    if (close_paren->type != TOKEN_C_PAREN)
+    {
+        *err = ast_error_alloc(AST_ERROR_CLOSE_PAREN_EXPECTED);
+        (*err)->open_paren_expected.token = close_paren;
+        return true;
+    }
+    return false;
+}
+
 int ast_parse_statements(struct ast_parser *parser,
                          struct list *statements_head, struct ast_error **err);
 struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
@@ -881,13 +919,35 @@ struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
 
     if (tok->type == TOKEN_IF)
     {
-        out = ast_statement_alloc_block(AST_STATEMENT_IF,
-                                        ast_parse_expression(parser, err));
+        out = ast_statement_alloc_if(ast_parse_expression(parser, err));
+        struct ast_if_chain_entry *first_entry = containerof(
+            out->if_chain.entries.next, struct ast_if_chain_entry, list);
+
+        if (ast_check_close_paren(parser, err))
+        {
+			return NULL;
+        }
+
+        if (ast_parse_statements(parser, &first_entry->block, err))
+        {
+            return NULL;
+        }
+
+        return out;
     }
     else if (tok->type == TOKEN_WHILE)
     {
-        out = ast_statement_alloc_block(AST_STATEMENT_WHILE,
-                                        ast_parse_expression(parser, err));
+        out = ast_statement_alloc_while(ast_parse_expression(parser, err));
+
+        if (ast_check_close_paren(parser, err))
+        {
+			return NULL;
+        }
+
+        if (ast_parse_statements(parser, &out->while_statement.block, err))
+        {
+            return NULL;
+        }
     }
     else if (tok->type == TOKEN_FOR)
     {
@@ -909,13 +969,13 @@ struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
             struct ast_statement *first = ast_statement_alloc_declaration(
                 type, type_end->token, ast_parse_expression(parser, err));
             out = ast_statement_alloc_block_for(true);
-            out->for_expr.statement1 = first;
+            out->for_statement.statement1 = first;
         }
         else
         {
             out = ast_statement_alloc_block_for(false);
-            out->for_expr.expr1 = ast_parse_expression(parser, err);
-            if (out->for_expr.expr1 == NULL)
+            out->for_statement.expr1 = ast_parse_expression(parser, err);
+            if (out->for_statement.expr1 == NULL)
             {
                 return NULL;
             }
@@ -929,8 +989,8 @@ struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
             (*err)->semicolon_expected.token = semicolon;
             return NULL;
         }
-        out->for_expr.expr2 = ast_parse_expression(parser, err);
-        if (out->for_expr.expr2 == NULL)
+        out->for_statement.expr2 = ast_parse_expression(parser, err);
+        if (out->for_statement.expr2 == NULL)
         {
             return NULL;
         }
@@ -941,26 +1001,24 @@ struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
             (*err)->semicolon_expected.token = semicolon;
             return NULL;
         }
-        out->for_expr.expr3 = ast_parse_expression(parser, err);
+        out->for_statement.expr3 = ast_parse_expression(parser, err);
 
-        if (out->for_expr.expr3 == NULL)
+        if (out->for_statement.expr3 == NULL)
+        {
+            return NULL;
+        }
+
+        if (ast_check_close_paren(parser, err))
+        {
+			return NULL;
+        }
+
+        if (ast_parse_statements(parser, &out->for_statement.block, err))
         {
             return NULL;
         }
     }
 
-    struct token *close_paren = parser_advance(parser);
-    if (close_paren->type != TOKEN_C_PAREN)
-    {
-        *err = ast_error_alloc(AST_ERROR_CLOSE_PAREN_EXPECTED);
-        (*err)->open_paren_expected.token = open_paren;
-        return NULL;
-    }
-
-    if (ast_parse_statements(parser, &out->block, err))
-    {
-        return NULL;
-    }
     return out;
 }
 
@@ -1308,7 +1366,7 @@ int ast_error_to_string(struct ast_error *err, char *buf, size_t len)
                         err->invalid_type.token->token,
                         token_type_str(err->invalid_type.token->type));
     case AST_ERROR_OPEN_BRACE_EXPECTED:
-        return snprintf(buf, len, "expected '}' at the start of a block");
+        return snprintf(buf, len, "expected '{' at the start of a block");
     case AST_ERROR_SEMICOLON_EXPECTED:
         return snprintf(buf, len, "expected ';' got %s (%s)",
                         err->semicolon_expected.token->token,

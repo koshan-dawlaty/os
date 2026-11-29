@@ -53,20 +53,11 @@ void ir_test()
 
         /* return *ptr; */
 
-        int i = 0;
-        int c = 123;
-        while (i <= 10)
-        {
-            c = c * 3 + 4;
-            i++;
-        }
 
-        /* int a = 456; */
-
-        /* ptr = &a; */
-
-        /* *ptr = 789; */
-
+		int i = 0;
+		while (i <= 10) {
+			i = i + 1;
+		}
         return i;
     }
 
@@ -77,6 +68,12 @@ void ir_test()
 
     LIST_DEFINE_HEAD(top_statements);
     struct ast_error *err = ast_parse(&tokens, &top_statements);
+    if (err != NULL)
+    {
+        static char buf[100];
+        ast_error_to_string(err, buf, 100);
+        PANIC("ast error:%s", buf);
+    }
     struct ast_top_statement *main =
         containerof(top_statements.next, struct ast_top_statement, list);
 

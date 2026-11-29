@@ -204,6 +204,13 @@ struct ast_expr
 struct ast_expr *ast_parse_expression(struct ast_parser *parser,
                                       struct ast_error **err);
 
+struct ast_if_chain_entry
+{
+    struct list list;
+    struct list block;
+    struct ast_expr *expr;
+};
+
 struct ast_statement
 {
     enum ast_statement_type
@@ -225,27 +232,38 @@ struct ast_statement
          */
         struct ast_expr *expr;
 
-        /* type is if, while, or for */
         struct
         {
             struct list block;
+            struct ast_expr *expr;
+        } while_statement;
+        struct
+        {
+            /* list of struct ast_if_chain_entry
+             *
+             * if { (this is the first entry in the list)
+             * }
+             * else if { (second entry)
+             * }
+             * else if {
+             * }
+             * else { (last entry)
+             * }
+             * */
+            struct list entries;
+        } if_chain;
+        struct
+        {
+            bool first_is_statement;
             union
             {
-                /* the expression to evaluate for an if or while statement*/
-                struct ast_expr *block_expr;
-                struct
-                {
-                    bool first_is_statement;
-                    union
-                    {
-                        struct ast_expr *expr1;
-                        struct ast_statement *statement1;
-                    };
-                    struct ast_expr *expr2;
-                    struct ast_expr *expr3;
-                } for_expr;
+                struct ast_expr *expr1;
+                struct ast_statement *statement1;
             };
-        };
+            struct ast_expr *expr2;
+            struct ast_expr *expr3;
+            struct list block;
+        } for_statement;
         /* type is declare */
         struct
         {

@@ -22,6 +22,12 @@ struct test_result *test_codegen_program(const char *program_str, int expected)
 
     LIST_DEFINE_HEAD(top_statements);
     struct ast_error *err = ast_parse(&tokens, &top_statements);
+    if (err != NULL)
+    {
+        static char buf[100];
+        ast_error_to_string(err, buf, 100);
+        FAIL_TEST("ast error:%s", buf);
+    }
 
     struct ir_program program = {.register_offset = 0, 0, {0}};
     list_init_head(&program.instructions);

@@ -427,7 +427,6 @@ void codegen_write_addr(struct bytecode_array *code, struct codegen_value *dest,
     case CODEGEN_VALUE_STACK:
         generate_mov(code, dest,
                      &CODEGEN_VALUE_INIT(CODEGEN_VALUE_REGISTER, 0b100));
-        logd("converting offset of %x to address", value->value);
         generate_add(code, dest,
                      &CODEGEN_VALUE_INIT(CODEGEN_VALUE_IMMEDIATE,
                                          code->stack_offset - value->value));
@@ -531,10 +530,8 @@ void codegen_add_jump_labels(struct bytecode_array *code, size_t label_num,
     for (size_t i = 0; i < code->labels.num; i++)
     {
         struct codegen_label *l = &code->labels.items[i];
-        logd("looking at label:%d", l->jump_offset);
         if (l->label_num == label_num)
         {
-            logd("saw label before this");
             l->jump_offset = offset;
             return;
         }
@@ -624,7 +621,6 @@ void codegen_generate_op(struct bytecode_array *code, struct ir_operation *op)
 
 void codegen_generate_label(struct bytecode_array *code, size_t label_num)
 {
-    logd("label");
     for (size_t i = 0; i < code->labels.num; i++)
     {
         struct codegen_label *label = &code->labels.items[i];
@@ -689,8 +685,6 @@ void codegen_generate_ir(struct bytecode_array *code,
     for (size_t i = 0; i < code->labels.num; i++)
     {
         struct codegen_label *label = &code->labels.items[i];
-        logd("jump offset:%d, label offset:%d", label->jump_offset,
-             label->label_offset);
         codegen_write_jump_offset(code, label->jump_offset,
                                   label->label_offset - label->jump_offset);
     }

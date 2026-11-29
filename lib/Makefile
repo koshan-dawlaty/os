@@ -34,10 +34,10 @@ CPPFLAGS:=$(CPPFLAGS) $(KERNEL_ARCH_CPPFLAGS)
 LDFLAGS:=$(LDFLAGS) $(KERNEL_ARCH_LDFLAGS)
 LIBS:=$(LIBS) $(KERNEL_ARCH_LIBS)
 
+	# compiler/interpreter.o \
 
 OBJS=\
 	compiler/ast.o \
-	compiler/interpreter.o \
 	compiler/codegen_x86_64.o \
 	compiler/codegen_test123.o \
 	compiler/ir/ir.o \
@@ -56,7 +56,6 @@ OBJS=\
 	tests_lib/tap.o \
 	tests_lib/tests_lib.o \
 	userspace/input/keyboard.o \
-	tests/interpreter_tests.o \
 	ui/ui.o \
 	ui/text_input.o \
 	ui/text.o \
