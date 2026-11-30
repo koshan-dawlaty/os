@@ -353,7 +353,7 @@ void ir_generate_expr_assign(struct ir_program *program, struct ast_expr *expr)
     /* array_macro_append(&var->values, version); */
 }
 
-void ir_generate_if_chain(struct ir_program *program, struct list* entries)
+void ir_generate_if_chain(struct ir_program *program, struct list *entries)
 {
     /* FIXME: there should maybe be a better way of allocating labels, doing it
      * like this means that you need to change the instruction that is passed as
@@ -361,33 +361,37 @@ void ir_generate_if_chain(struct ir_program *program, struct list* entries)
      */
     struct ir_value *end_label = ir_value_alloc_label(program, NULL);
 
-
     struct list *pos;
     list_for_each(pos, entries)
     {
         struct ast_if_chain_entry *ent =
             containerof(pos, struct ast_if_chain_entry, list);
         struct ir_value *condition = ir_value_alloc_reg(program);
-        ir_generate_expr(program, condition, ent->expr);
+        if (ent->expr != NULL)
+        {
+            ir_generate_expr(program, condition, ent->expr);
+            program->current_scope_depth++;
 
-        program->current_scope_depth++;
+            struct ir_instruction *jump_op =
+                ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
+            ir_add_instruction(program, jump_op);
 
-        struct ir_instruction *jump_op =
-            ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
-        ir_add_instruction(program, jump_op);
+            ir_generate_block(program, &ent->block);
 
+            ir_add_instruction(
+                program, ir_inst_alloc_op(IR_OP_JMP, end_label, NULL, NULL));
 
-        ir_generate_block(program, &ent->block);
+            jump_op->op.two = ir_generate_label(program);
 
-        ir_add_instruction(program,
-                           ir_inst_alloc_op(IR_OP_JMP, end_label, NULL, NULL));
-
-        jump_op->op.two = ir_generate_label(program);
-
-        program->current_scope_depth--;
+            program->current_scope_depth--;
+        }
+        else
+        {
+            ir_generate_block(program, &ent->block);
+        }
     }
 
-	/* add end_label as a label to the program */
+    /* add end_label as a label to the program */
     struct ir_instruction *current = IR_PROGRAM_CURRENT_INS(program);
     program->labels.items[end_label->label.label_num] =
         (struct ir_label){current};

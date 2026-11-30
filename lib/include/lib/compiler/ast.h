@@ -32,6 +32,7 @@ enum token_type
     TOKEN_C_BRACE,
     TOKEN_EOF,
     TOKEN_IF,
+	TOKEN_ELSE,
     TOKEN_WHILE,
     TOKEN_FOR,
     TOKEN_STAR,

@@ -53,11 +53,20 @@ void ir_test()
 
         /* return *ptr; */
 
+        int i = 2;
+        if (i <= 3)
+        {
+            return 1;
+        }
+        else if (i <= 10)
+        {
+            return 4;
+        }
+        else
+        {
+            return 123;
+        }
 
-		int i = 0;
-		while (i <= 10) {
-			i = i + 1;
-		}
         return i;
     }
 

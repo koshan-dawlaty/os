@@ -301,6 +301,75 @@ TEST_CODEGEN(codegen_test_stack_addr_read_write, MACRO_STR(int main() {
     }
 	), 123 + 123)
 
+TEST_CODEGEN(codegen_test_if_then_else1, MACRO_STR(int main() {
+
+		int num = 2;
+		if (num <= 3) {
+			return 3;
+		} else {
+			return 123;
+		}
+    }
+	), 3)
+
+TEST_CODEGEN(codegen_test_if_then_else2, MACRO_STR(int main() {
+
+		int num = 10;
+		if (num <= 3) {
+			return 3;
+		}
+		else {
+			return 123;
+		}
+    }
+	), 123)
+
+TEST_CODEGEN(codegen_test_if_then_elseif1, MACRO_STR(int main() {
+
+		int num = 1;
+		if (num <= 3) {
+			return 3;
+		}
+		else if (num <= 5) {
+			return 123;
+		}
+		else {
+			return 456;
+		}
+    }
+	), 3)
+
+TEST_CODEGEN(codegen_test_if_then_elseif2, MACRO_STR(int main() {
+
+		int num = 4;
+		if (num <= 3) {
+			return 3;
+		}
+		else if (num <= 5) {
+			return 123;
+		}
+		else {
+			return 456;
+		}
+    }
+	), 123)
+
+TEST_CODEGEN(codegen_test_if_then_elseif3, MACRO_STR(int main() {
+
+		int num = 10;
+		if (num <= 3) {
+			return 3;
+		}
+		else if (num <= 5) {
+			return 123;
+		}
+		else {
+			return 456;
+		}
+    }
+	), 456)
+
+
 // clang-format on
 //
 int main()

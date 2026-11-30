@@ -1,3 +1,4 @@
+#include "types.h"
 #include "unistd.h"
 #include <container_of.h>
 #include <init.h>
@@ -14,6 +15,8 @@
 
 bool token_is_branch_statement(enum token_type type)
 {
+    /* else is not here, as it will be dealt with when parsing an if statement
+     */
     return type == TOKEN_IF || type == TOKEN_WHILE || type == TOKEN_FOR;
 }
 
@@ -90,6 +93,8 @@ const char *token_type_str(enum token_type type)
         return "REFERENCE";
     case TOKEN_AND:
         return "AND";
+    case TOKEN_ELSE:
+        return "ELSE";
     }
 }
 
@@ -171,6 +176,7 @@ struct token_simple_map_entry token_simple_map[] = {
     {"<", TOKEN_LESS},
     {"*", TOKEN_STAR},
     {"if", TOKEN_IF},
+    {"else", TOKEN_ELSE},
     {"while", TOKEN_WHILE},
     {",", TOKEN_COMMA},
     {"&&", TOKEN_AND},
@@ -903,6 +909,73 @@ static bool ast_check_close_paren(struct ast_parser *parser,
 
 int ast_parse_statements(struct ast_parser *parser,
                          struct list *statements_head, struct ast_error **err);
+
+struct ast_statement *ast_parse_if(struct ast_parser *parser,
+                                   struct ast_error **err)
+{
+
+    struct ast_statement *out =
+        ast_statement_alloc_if(ast_parse_expression(parser, err));
+    struct ast_if_chain_entry *first_entry = containerof(
+        out->if_chain.entries.next, struct ast_if_chain_entry, list);
+
+    if (ast_check_close_paren(parser, err))
+    {
+        return NULL;
+    }
+
+    if (ast_parse_statements(parser, &first_entry->block, err))
+    {
+        return NULL;
+    }
+
+    bool is_last_statement = false;
+    struct token *tok = parser_get_current(parser);
+    while (tok->type == TOKEN_ELSE && !is_last_statement)
+    {
+        parser_advance(parser);
+        struct token *maybe_if = parser_get_current(parser);
+
+        struct ast_if_chain_entry *entry;
+        if (maybe_if->type == TOKEN_IF)
+        {
+            parser_advance(parser);
+
+            struct token *o_paren = parser_advance(parser);
+            if (o_paren->type != TOKEN_O_PAREN)
+            {
+                *err = ast_error_alloc(AST_ERROR_OPEN_PAREN_EXPECTED);
+                (*err)->open_paren_expected.token = o_paren;
+                return NULL;
+            }
+
+            entry = ast_if_chain_entry_alloc(ast_parse_expression(parser, err));
+
+            if (ast_check_close_paren(parser, err))
+            {
+                return NULL;
+            }
+        }
+        else
+        {
+            entry = ast_if_chain_entry_alloc(NULL);
+            /* has to just be else, not else if */
+            is_last_statement = true;
+        }
+
+
+        if (ast_parse_statements(parser, &entry->block, err))
+        {
+            return NULL;
+        }
+
+        list_push_end(&entry->list, &out->if_chain.entries);
+        tok = parser_get_current(parser);
+    }
+
+    return out;
+}
+
 struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
                                                  struct ast_error **err)
 {
@@ -919,20 +992,7 @@ struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
 
     if (tok->type == TOKEN_IF)
     {
-        out = ast_statement_alloc_if(ast_parse_expression(parser, err));
-        struct ast_if_chain_entry *first_entry = containerof(
-            out->if_chain.entries.next, struct ast_if_chain_entry, list);
-
-        if (ast_check_close_paren(parser, err))
-        {
-			return NULL;
-        }
-
-        if (ast_parse_statements(parser, &first_entry->block, err))
-        {
-            return NULL;
-        }
-
+        out = ast_parse_if(parser, err);
         return out;
     }
     else if (tok->type == TOKEN_WHILE)
@@ -941,7 +1001,7 @@ struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
 
         if (ast_check_close_paren(parser, err))
         {
-			return NULL;
+            return NULL;
         }
 
         if (ast_parse_statements(parser, &out->while_statement.block, err))
@@ -1010,7 +1070,7 @@ struct ast_statement *ast_parse_statement_branch(struct ast_parser *parser,
 
         if (ast_check_close_paren(parser, err))
         {
-			return NULL;
+            return NULL;
         }
 
         if (ast_parse_statements(parser, &out->for_statement.block, err))
