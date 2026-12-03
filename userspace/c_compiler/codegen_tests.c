@@ -369,6 +369,85 @@ TEST_CODEGEN(codegen_test_if_then_elseif3, MACRO_STR(int main() {
     }
 	), 456)
 
+TEST_CODEGEN(codegen_test_if_lessequal1, MACRO_STR(int main() {
+
+		int num = 10;
+		if (num <= 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 4)
+
+TEST_CODEGEN(codegen_test_if_lessequal2, MACRO_STR(int main() {
+
+		int num = 3;
+		if (num <= 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 3)
+
+
+TEST_CODEGEN(codegen_test_if_less1, MACRO_STR(int main() {
+
+		int num = 10;
+		if (num < 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 4)
+
+TEST_CODEGEN(codegen_test_if_less2, MACRO_STR(int main() {
+
+		int num = 2;
+		if (num < 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 3)
+
+TEST_CODEGEN(codegen_test_if_greater_equal1, MACRO_STR(int main() {
+
+		int num = 3;
+		if (num >= 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 3)
+TEST_CODEGEN(codegen_test_if_greater_equal2, MACRO_STR(int main() {
+
+		int num = 2;
+		if (num >= 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 4)
+
+TEST_CODEGEN(codegen_test_if_greater1, MACRO_STR(int main() {
+
+		int num = 4;
+		if (num > 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 3)
+TEST_CODEGEN(codegen_test_if_greater2, MACRO_STR(int main() {
+
+		int num = 2;
+		if (num > 3) {
+			return 3;
+		}
+		return 4;
+    }
+	), 4)
+
 
 // clang-format on
 //
@@ -383,4 +462,6 @@ int main()
     array_macro_append(&input.test_patterns, "*");
 
     tests_run_input(&input);
+
+	return 0;
 }

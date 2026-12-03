@@ -125,6 +125,11 @@ enum ir_operation_type
     IR_OP_SET_EQ,
     /* set one to two <= three */
     IR_OP_SET_LE,
+    /* set one to two < three */
+    IR_OP_SET_LESS,
+	
+    IR_OP_SET_GE,
+    IR_OP_SET_GREATER,
 
     /* set one to true if two is not zero */
     IR_OP_SET_NZ,

@@ -91,6 +91,8 @@ const char *ir_operation_type_str(enum ir_operation_type type)
         return "SET EQ";
     case IR_OP_SET_LE:
         return "SET LE";
+    case IR_OP_SET_GE:
+        return "SET GE";
     case IR_OP_SET_NZ:
         return "SET NZ";
     case IR_OP_JMP:
@@ -101,6 +103,10 @@ const char *ir_operation_type_str(enum ir_operation_type type)
         return "LOAD";
     case IR_OP_ADDR_OF:
         return "ADDR_OF";
+    case IR_OP_SET_LESS:
+        return "SET LESS";
+    case IR_OP_SET_GREATER:
+        return "SET GREATER";
     }
 }
 
@@ -237,6 +243,18 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
         case TOKEN_LESS_EQUAL:
             ir_add_instruction(program,
                                ir_inst_alloc_op(IR_OP_SET_LE, out, lhs, rhs));
+            break;
+        case TOKEN_LESS:
+            ir_add_instruction(program,
+                               ir_inst_alloc_op(IR_OP_SET_LESS, out, lhs, rhs));
+            break;
+        case TOKEN_GREATER_EQUAL:
+            ir_add_instruction(program,
+                               ir_inst_alloc_op(IR_OP_SET_GE, out, lhs, rhs));
+            break;
+        case TOKEN_GREATER:
+            ir_add_instruction(program,
+                               ir_inst_alloc_op(IR_OP_SET_GREATER, out, lhs, rhs));
             break;
 
         /* might not work */

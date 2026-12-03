@@ -320,6 +320,18 @@ void generate_set_conditional(struct bytecode_array *code, u8 opcode,
     /* array_macro_append_v(code, 0x0F, opcode, 0xC0 + dest->reg); */
 }
 
+void generate_setg(struct bytecode_array *code, struct codegen_value *dest)
+{
+    generate_set_conditional(code, 0x9F, dest);
+}
+void generate_setge(struct bytecode_array *code, struct codegen_value *dest)
+{
+    generate_set_conditional(code, 0x9D, dest);
+}
+void generate_setl(struct bytecode_array *code, struct codegen_value *dest)
+{
+    generate_set_conditional(code, 0x9C, dest);
+}
 void generate_setle(struct bytecode_array *code, struct codegen_value *dest)
 {
     generate_set_conditional(code, 0x9E, dest);
@@ -588,6 +600,18 @@ void codegen_generate_op(struct bytecode_array *code, struct ir_operation *op)
     case IR_OP_SET_LE:
         generate_cmp(code, two, three);
         generate_setle(code, one);
+        break;
+    case IR_OP_SET_LESS:
+        generate_cmp(code, two, three);
+        generate_setl(code, one);
+        break;
+    case IR_OP_SET_GE:
+        generate_cmp(code, two, three);
+        generate_setge(code, one);
+        break;
+    case IR_OP_SET_GREATER:
+        generate_cmp(code, two, three);
+        generate_setg(code, one);
         break;
     case IR_OP_STORE:
         ASSERT(two->type != CODEGEN_VALUE_IMMEDIATE,
