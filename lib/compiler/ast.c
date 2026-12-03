@@ -1,5 +1,5 @@
-#include "types.h"
-#include "unistd.h"
+#include <types.h>
+#include <unistd.h>
 #include <container_of.h>
 #include <init.h>
 #include <lib/array.h>
@@ -26,7 +26,7 @@ bool token_is_operator(enum token_type type)
            type == TOKEN_GREATER || type == TOKEN_LESS ||
            type == TOKEN_EQUALS || type == TOKEN_STAR ||
            type == TOKEN_LESS_EQUAL || type == TOKEN_GREATER_EQUAL ||
-           type == TOKEN_NOT_EQUAL || type == TOKEN_AND;
+           type == TOKEN_NOT_EQUAL || type == TOKEN_AND || type == TOKEN_OR;
 }
 
 const char *token_type_str(enum token_type type)
@@ -93,6 +93,8 @@ const char *token_type_str(enum token_type type)
         return "REFERENCE";
     case TOKEN_AND:
         return "AND";
+	case TOKEN_OR:
+		return "OR";
     case TOKEN_ELSE:
         return "ELSE";
     }
@@ -180,6 +182,7 @@ struct token_simple_map_entry token_simple_map[] = {
     {"while", TOKEN_WHILE},
     {",", TOKEN_COMMA},
     {"&&", TOKEN_AND},
+    {"||", TOKEN_OR},
     {"&", TOKEN_REFERENCE},
     {"return", TOKEN_RETURN},
     {"for", TOKEN_FOR},
@@ -962,7 +965,6 @@ struct ast_statement *ast_parse_if(struct ast_parser *parser,
             /* has to just be else, not else if */
             is_last_statement = true;
         }
-
 
         if (ast_parse_statements(parser, &entry->block, err))
         {

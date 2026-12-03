@@ -448,6 +448,53 @@ TEST_CODEGEN(codegen_test_if_greater2, MACRO_STR(int main() {
     }
 	), 4)
 
+TEST_CODEGEN(codegen_test_if_or1, MACRO_STR(int main() {
+
+        int x = 0;
+        int y = 1;
+        if (x || y )
+        {
+            return 1;
+        }
+        return 2;
+    }
+	), 1)
+
+TEST_CODEGEN(codegen_test_if_or2, MACRO_STR(int main() {
+
+        int x = 1;
+        int y = 1;
+        if (x || y )
+        {
+            return 1;
+        }
+        return 2;
+    }
+	), 1)
+
+TEST_CODEGEN(codegen_test_if_or3, MACRO_STR(int main() {
+
+        int x = 1;
+        int y = 0;
+        if (x || y )
+        {
+            return 1;
+        }
+        return 2;
+    }
+	), 1)
+
+TEST_CODEGEN(codegen_test_if_or4, MACRO_STR(int main() {
+
+        int x = 0;
+        int y = 0;
+        if (x || y )
+        {
+            return 1;
+        }
+        return 2;
+    }
+	), 2)
 
 // clang-format on
 //
@@ -463,5 +510,5 @@ int main()
 
     tests_run_input(&input);
 
-	return 0;
+    return 0;
 }

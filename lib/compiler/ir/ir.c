@@ -87,6 +87,8 @@ const char *ir_operation_type_str(enum ir_operation_type type)
         return "INVALID";
     case IR_OP_JZ:
         return "JZ";
+    case IR_OP_JNZ:
+        return "JNZ";
     case IR_OP_SET_EQ:
         return "SET EQ";
     case IR_OP_SET_LE:
@@ -253,8 +255,8 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
                                ir_inst_alloc_op(IR_OP_SET_GE, out, lhs, rhs));
             break;
         case TOKEN_GREATER:
-            ir_add_instruction(program,
-                               ir_inst_alloc_op(IR_OP_SET_GREATER, out, lhs, rhs));
+            ir_add_instruction(
+                program, ir_inst_alloc_op(IR_OP_SET_GREATER, out, lhs, rhs));
             break;
 
         /* might not work */
@@ -268,6 +270,7 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
                                ir_inst_alloc_op(IR_OP_SET_EQ, out, lhs, rhs));
             break;
         case TOKEN_AND:
+        {
             /* this could be done by codegen, and there might be more
              * optimizations that could be done there */
 
@@ -285,7 +288,33 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
 
             jump_op->op.two = ir_generate_label(program);
             break;
+        }
 
+        case TOKEN_OR:
+        {
+            ir_add_instruction(
+                program,
+                ir_inst_alloc_op(IR_OP_MOV, out,
+                                 ir_value_alloc_immediate(program, 0), NULL));
+
+            struct ir_instruction *jump_op =
+                ir_inst_alloc_op(IR_OP_JNZ, lhs, NULL, NULL);
+            ir_add_instruction(program, jump_op);
+            struct ir_instruction *jump_op2 =
+                ir_inst_alloc_op(IR_OP_JZ, rhs, NULL, NULL);
+            ir_add_instruction(program, jump_op2);
+
+            jump_op->op.two = ir_generate_label(program);
+
+            ir_add_instruction(
+                program,
+                ir_inst_alloc_op(IR_OP_MOV, out,
+                                 ir_value_alloc_immediate(program, 1), NULL));
+
+            jump_op2->op.two = ir_generate_label(program);
+
+            break;
+        }
         default:
             PANIC("invalid operator token:%s", token_type_str(expr->operator));
         }

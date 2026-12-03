@@ -32,7 +32,7 @@ enum token_type
     TOKEN_C_BRACE,
     TOKEN_EOF,
     TOKEN_IF,
-	TOKEN_ELSE,
+    TOKEN_ELSE,
     TOKEN_WHILE,
     TOKEN_FOR,
     TOKEN_STAR,
@@ -40,6 +40,7 @@ enum token_type
     TOKEN_INCREMENT,
     TOKEN_REFERENCE,
     TOKEN_AND,
+	TOKEN_OR,
 };
 const char *token_type_str(enum token_type type);
 

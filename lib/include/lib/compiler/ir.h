@@ -117,6 +117,7 @@ enum ir_operation_type
 
     /* jump to two if one is zero */
     IR_OP_JZ,
+    IR_OP_JNZ,
 
     /* unconditionally jump to one */
     IR_OP_JMP,

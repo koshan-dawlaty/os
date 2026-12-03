@@ -52,12 +52,14 @@ void ir_test()
         /* *ptr = 123; */
 
         /* return *ptr; */
-		int num = 10;
-		if (num > 3) {
-			return 3;
-		}
-		return 4;
 
+        int x = 0;
+        int y = 1;
+        if (x || y )
+        {
+            return 1;
+        }
+        return 2;
     }
 
     );

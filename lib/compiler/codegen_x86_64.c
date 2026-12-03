@@ -367,6 +367,12 @@ void generate_test(struct bytecode_array *code, struct codegen_value *reg1,
     generate_opcode(code, 0x85, reg1, reg2);
 }
 
+size_t generate_jump_if_not_zero(struct bytecode_array *code)
+{
+    /* array_macro_append_v(code, 0x74, 0); */
+    array_macro_append_v(code, 0x0F, 0x85, 0, 0, 0, 0);
+    return code->num - 4;
+}
 size_t generate_jump_if_zero(struct bytecode_array *code)
 {
     /* array_macro_append_v(code, 0x74, 0); */
@@ -584,11 +590,19 @@ void codegen_generate_op(struct bytecode_array *code, struct ir_operation *op)
         generate_return(code);
         break;
     case IR_OP_JZ:
+    {
         generate_test(code, one, one);
         size_t offset = generate_jump_if_zero(code);
         codegen_add_jump_labels(code, op->two->label.label_num, offset);
-
-        break;
+    break;
+    }
+    case IR_OP_JNZ:
+    {
+        generate_test(code, one, one);
+        size_t offset = generate_jump_if_not_zero(code);
+        codegen_add_jump_labels(code, op->two->label.label_num, offset);
+		break;
+    }
     case IR_OP_SET_EQ:
         generate_cmp(code, two, three);
         generate_setz(code, one);
