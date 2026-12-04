@@ -53,13 +53,7 @@ void ir_test()
 
         /* return *ptr; */
 
-        int x = 0;
-        int y = 1;
-        if (x || y )
-        {
-            return 1;
-        }
-        return 2;
+        return 0 || 1;
     }
 
     );

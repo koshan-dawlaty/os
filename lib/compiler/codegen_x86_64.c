@@ -364,7 +364,25 @@ void generate_cmp(struct bytecode_array *code, struct codegen_value *reg1,
 void generate_test(struct bytecode_array *code, struct codegen_value *reg1,
                    struct codegen_value *reg2)
 {
-    generate_opcode(code, 0x85, reg1, reg2);
+
+    if (reg1->type == CODEGEN_VALUE_IMMEDIATE &&
+        reg2->type == CODEGEN_VALUE_IMMEDIATE)
+    {
+		generate_mov(code, &immediate_temp_reg, reg1); 
+        generate_opcode_mod(code, 0xF7, 0, &immediate_temp_reg, reg2);
+    }
+    else if (reg1->type == CODEGEN_VALUE_IMMEDIATE)
+    {
+        generate_opcode_mod(code, 0xF7, 0, reg2, reg1);
+    }
+    else if (reg2->type == CODEGEN_VALUE_IMMEDIATE)
+    {
+        generate_opcode_mod(code, 0xF7, 0, reg1, reg2);
+    }
+    else
+    {
+        generate_opcode(code, 0x85, reg1, reg2);
+    }
 }
 
 size_t generate_jump_if_not_zero(struct bytecode_array *code)
@@ -594,14 +612,14 @@ void codegen_generate_op(struct bytecode_array *code, struct ir_operation *op)
         generate_test(code, one, one);
         size_t offset = generate_jump_if_zero(code);
         codegen_add_jump_labels(code, op->two->label.label_num, offset);
-    break;
+        break;
     }
     case IR_OP_JNZ:
     {
         generate_test(code, one, one);
         size_t offset = generate_jump_if_not_zero(code);
         codegen_add_jump_labels(code, op->two->label.label_num, offset);
-		break;
+        break;
     }
     case IR_OP_SET_EQ:
         generate_cmp(code, two, three);
