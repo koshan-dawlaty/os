@@ -632,3 +632,7 @@ void ir_generate_block(struct ir_program *program, struct list *statements)
                               containerof(pos, struct ast_statement, list));
     }
 }
+
+void ir_generate_ast(struct ir_program *program, struct list *top_statements)
+{
+}

@@ -40,7 +40,7 @@ enum token_type
     TOKEN_INCREMENT,
     TOKEN_REFERENCE,
     TOKEN_AND,
-	TOKEN_OR,
+    TOKEN_OR,
 };
 const char *token_type_str(enum token_type type);
 
@@ -53,11 +53,22 @@ struct token
 };
 #define TOKEN_LIST_GET(l) containerof(l, struct token, list)
 
+struct ast
+{
+    struct list top_statements_head;
+};
+
+static inline void ast_init(struct ast *ast)
+{
+    list_init_head(&(ast)->top_statements_head);
+}
+
 struct ast_parser
 {
-
     struct list *tokens;   /* head all tokens being parsed */
     struct token *current; /* current token */
+
+    struct ast *ast;
 };
 
 enum ast_error_type
@@ -319,7 +330,6 @@ struct ast_top_statement
 void ast_top_statements_free(struct list *top_statements_head);
 
 /* returns NULL if there was no error */
-struct ast_error *ast_parse(struct list *tokens,
-                            struct list *top_statements_head);
+struct ast_error *ast_parse(struct list *tokens, struct ast *ast);
 
 #endif

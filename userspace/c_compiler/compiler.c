@@ -40,29 +40,36 @@ char *read_file_buffer(const char *pathname)
 void ir_test()
 {
 
-    const char *expr_str = MACRO_STR(int main() {
-        /* return 5 * 2 - (7 - 2 * 6) + 8 * (4 + 1) - 9 + 2 + 3 * 4 - 6 * 2 + 7
-         * + */
-        /*        8 * 2 - 9 * 3 + 5 + 7 * 2 - 4 * (6 - 1) + 8 + */
-        /* return 10 * (2 + 3 * (4 + 5)); */
-        /* return 2 * 3; */
-        /* return (8 * 2) - (9 * 3); */
-        /* int ptr = 40; */
+    const char *expr_str = MACRO_STR(
 
-        /* *ptr = 123; */
+        int main() {
+            /* return 5 * 2 - (7 - 2 * 6) + 8 * (4 + 1) - 9 + 2 + 3 * 4 - 6 * 2
+             * + 7
+             * + */
+            /*        8 * 2 - 9 * 3 + 5 + 7 * 2 - 4 * (6 - 1) + 8 + */
+            /* return 10 * (2 + 3 * (4 + 5)); */
+            /* return 2 * 3; */
+            /* return (8 * 2) - (9 * 3); */
+            /* int ptr = 40; */
 
-        /* return *ptr; */
+            /* *ptr = 123; */
 
-        return 0 || 1;
-    }
+            /* return *ptr; */
+
+            int x = 10;
+            int y = 20;
+
+            return x + y;
+        }
 
     );
 
     LIST_DEFINE_HEAD(tokens);
     tokenizer_parse_tokens(expr_str, &tokens);
 
-    LIST_DEFINE_HEAD(top_statements);
-    struct ast_error *err = ast_parse(&tokens, &top_statements);
+	struct ast ast;
+	ast_init(&ast);
+    struct ast_error *err = ast_parse(&tokens, &ast);
     if (err != NULL)
     {
         static char buf[100];
@@ -70,7 +77,7 @@ void ir_test()
         PANIC("ast error:%s", buf);
     }
     struct ast_top_statement *main =
-        containerof(top_statements.next, struct ast_top_statement, list);
+        containerof(ast.top_statements_head.next, struct ast_top_statement, list);
 
     struct ir_program program = {.register_offset = 0, 0, {0}, {0}};
     list_init_head(&program.instructions);
@@ -125,13 +132,14 @@ void run_from_str(const char *str)
     LIST_DEFINE_HEAD(tokens);
     tokenizer_parse_tokens(str, &tokens);
 
-    LIST_DEFINE_HEAD(top_statements);
-    struct ast_error *err = ast_parse(&tokens, &top_statements);
+    struct ast ast;
+    ast_init(&ast);
+    struct ast_error *err = ast_parse(&tokens, &ast);
 
     struct ir_program program = {.register_offset = 0, 0, {0}};
     list_init_head(&program.instructions);
-    struct ast_top_statement *main =
-        containerof(top_statements.next, struct ast_top_statement, list);
+    struct ast_top_statement *main = containerof(
+        ast.top_statements_head.next, struct ast_top_statement, list);
     ir_generate_block(&program, &main->function->block);
 
     struct bytecode_array code = {0};

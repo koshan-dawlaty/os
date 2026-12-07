@@ -20,8 +20,9 @@ struct test_result *test_codegen_program(const char *program_str, int expected)
     LIST_DEFINE_HEAD(tokens);
     tokenizer_parse_tokens(program_str, &tokens);
 
-    LIST_DEFINE_HEAD(top_statements);
-    struct ast_error *err = ast_parse(&tokens, &top_statements);
+    struct ast ast;
+    ast_init(&ast);
+    struct ast_error *err = ast_parse(&tokens, &ast);
     if (err != NULL)
     {
         static char buf[100];
@@ -31,8 +32,8 @@ struct test_result *test_codegen_program(const char *program_str, int expected)
 
     struct ir_program program = {.register_offset = 0, 0, {0}};
     list_init_head(&program.instructions);
-    struct ast_top_statement *main =
-        containerof(top_statements.next, struct ast_top_statement, list);
+    struct ast_top_statement *main = containerof(
+        ast.top_statements_head.next, struct ast_top_statement, list);
     ir_generate_block(&program, &main->function->block);
 
     struct bytecode_array code = {0};

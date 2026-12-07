@@ -1,5 +1,3 @@
-#include <types.h>
-#include <unistd.h>
 #include <container_of.h>
 #include <init.h>
 #include <lib/array.h>
@@ -12,6 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <types.h>
+#include <unistd.h>
 
 bool token_is_branch_statement(enum token_type type)
 {
@@ -93,8 +93,8 @@ const char *token_type_str(enum token_type type)
         return "REFERENCE";
     case TOKEN_AND:
         return "AND";
-	case TOKEN_OR:
-		return "OR";
+    case TOKEN_OR:
+        return "OR";
     case TOKEN_ELSE:
         return "ELSE";
     }
@@ -1389,11 +1389,10 @@ void ast_top_statements_free(struct list *top_statements_head)
     }
 }
 
-struct ast_error *ast_parse(struct list *tokens,
-                            struct list *top_statements_head)
+struct ast_error *ast_parse(struct list *tokens, struct ast *ast)
 {
-    struct ast_parser parser = {tokens,
-                                .current = TOKEN_LIST_GET(tokens->next)};
+    struct ast_parser parser = {tokens, .current = TOKEN_LIST_GET(tokens->next),
+                                ast};
     while (parser_get_current(&parser)->type != TOKEN_EOF)
     {
 
@@ -1405,7 +1404,7 @@ struct ast_error *ast_parse(struct list *tokens,
         {
             return error;
         }
-        list_push(&statement->list, top_statements_head);
+        list_push(&statement->list, &parser.ast->top_statements_head);
     }
     return NULL;
 }
