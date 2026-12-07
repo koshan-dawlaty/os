@@ -368,7 +368,7 @@ void generate_test(struct bytecode_array *code, struct codegen_value *reg1,
     if (reg1->type == CODEGEN_VALUE_IMMEDIATE &&
         reg2->type == CODEGEN_VALUE_IMMEDIATE)
     {
-		generate_mov(code, &immediate_temp_reg, reg1); 
+        generate_mov(code, &immediate_temp_reg, reg1);
         generate_opcode_mod(code, 0xF7, 0, &immediate_temp_reg, reg2);
     }
     else if (reg1->type == CODEGEN_VALUE_IMMEDIATE)
@@ -699,10 +699,9 @@ void codegen_generate_phi(struct bytecode_array *code,
 {
 }
 
-void codegen_generate_ir(struct bytecode_array *code,
-                         struct ir_program *program)
+void codegen_generate_func(struct bytecode_array *code, struct ir_func *func)
 {
-    size_t vars_size = program->register_offset * 8;
+    size_t vars_size = func->register_offset * 8;
     generate_sub(code, &CODEGEN_VALUE_INIT(CODEGEN_VALUE_REGISTER, 0b100),
                  &CODEGEN_VALUE_INIT(CODEGEN_VALUE_IMMEDIATE, vars_size));
     code->stack_offset += vars_size;
@@ -716,7 +715,7 @@ void codegen_generate_ir(struct bytecode_array *code,
     /* } */
 
     struct list *pos;
-    list_for_each(pos, &program->instructions)
+    list_for_each(pos, &func->instructions)
     {
         struct ir_instruction *inst =
             containerof(pos, struct ir_instruction, list);
@@ -743,5 +742,14 @@ void codegen_generate_ir(struct bytecode_array *code,
         struct codegen_label *label = &code->labels.items[i];
         codegen_write_jump_offset(code, label->jump_offset,
                                   label->label_offset - label->jump_offset);
+    }
+}
+
+void codegen_generate_ir(struct bytecode_array *code,
+                         struct ir_program *program)
+{
+    for (size_t i = 0; i < program->functions.num; i++)
+    {
+        codegen_generate_func(code, program->functions.items[i]);
     }
 }

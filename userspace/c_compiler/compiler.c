@@ -67,8 +67,8 @@ void ir_test()
     LIST_DEFINE_HEAD(tokens);
     tokenizer_parse_tokens(expr_str, &tokens);
 
-	struct ast ast;
-	ast_init(&ast);
+    struct ast ast;
+    ast_init(&ast);
     struct ast_error *err = ast_parse(&tokens, &ast);
     if (err != NULL)
     {
@@ -76,23 +76,11 @@ void ir_test()
         ast_error_to_string(err, buf, 100);
         PANIC("ast error:%s", buf);
     }
-    struct ast_top_statement *main =
-        containerof(ast.top_statements_head.next, struct ast_top_statement, list);
-
-    struct ir_program program = {.register_offset = 0, 0, {0}, {0}};
-    list_init_head(&program.instructions);
-
-    ir_generate_block(&program, &main->function->block);
+    struct ir_program program;
+    ir_program_init(&program);
+    ir_generate_ast(&program, &ast);
     ir_display(&program, &LOG_INFO);
 
-    /* struct cfg_parser cfg_parser = {0}; */
-    /* struct cfg_node *root = */
-    /*     cfg_parse(&cfg_parser, &program, -1, program.instructions.next); */
-    /* cfg_display(root); */
-    /* logd("dominance"); */
-    /* cfg_set_dominance(&cfg_parser, root); */
-    /* logd("dominance frontier"); */
-    /* cfg_set_dominance_frontier(&cfg_parser); */
 
     struct bytecode_array code = {0};
     /* test123_generate_ir(&code, &program); */
@@ -135,12 +123,17 @@ void run_from_str(const char *str)
     struct ast ast;
     ast_init(&ast);
     struct ast_error *err = ast_parse(&tokens, &ast);
+    if (err != NULL)
+    {
+        static char buf[100];
+        ast_error_to_string(err, buf, 100);
+        PANIC("ast error:%s", buf);
+    }
 
-    struct ir_program program = {.register_offset = 0, 0, {0}};
-    list_init_head(&program.instructions);
-    struct ast_top_statement *main = containerof(
-        ast.top_statements_head.next, struct ast_top_statement, list);
-    ir_generate_block(&program, &main->function->block);
+    struct ir_program program;
+    ir_program_init(&program);
+    ir_generate_ast(&program, &ast);
+    ir_display(&program, &LOG_INFO);
 
     struct bytecode_array code = {0};
     codegen_generate_ir(&code, &program);

@@ -30,11 +30,9 @@ struct test_result *test_codegen_program(const char *program_str, int expected)
         FAIL_TEST("ast error:%s", buf);
     }
 
-    struct ir_program program = {.register_offset = 0, 0, {0}};
-    list_init_head(&program.instructions);
-    struct ast_top_statement *main = containerof(
-        ast.top_statements_head.next, struct ast_top_statement, list);
-    ir_generate_block(&program, &main->function->block);
+    struct ir_program program;
+    ir_program_init(&program);
+    ir_generate_ast(&program, &ast);
 
     struct bytecode_array code = {0};
     codegen_generate_ir(&code, &program);

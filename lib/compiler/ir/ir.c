@@ -1,3 +1,4 @@
+#include "stddef.h"
 #include <container_of.h>
 #include <lib/array.h>
 #include <lib/assert.h>
@@ -9,6 +10,24 @@
 #include <stdlib.h>
 #include <types.h>
 
+struct ir_func *ir_func_alloc()
+{
+    struct ir_func *out = malloc(sizeof(struct ir_func));
+    list_init_head(&out->instructions);
+    out->register_offset = 0;
+    out->current_scope_depth = 0;
+
+    out->labels.items = NULL;
+    out->labels.num = 0;
+    out->labels.capacity = 0;
+
+    out->variables.items = NULL;
+    out->variables.num = 0;
+    out->variables.capacity = 0;
+
+    return out;
+}
+
 struct ir_variable *ir_variable_alloc(const char *name)
 {
     struct ir_variable *out = malloc(sizeof(struct ir_variable));
@@ -19,12 +38,11 @@ struct ir_variable *ir_variable_alloc(const char *name)
     return out;
 }
 
-struct ir_variable *ir_variable_lookup(struct ir_program *program,
-                                       const char *name)
+struct ir_variable *ir_variable_lookup(struct ir_func *func, const char *name)
 {
-    for (size_t i = 0; i < program->variables.num; i++)
+    for (size_t i = 0; i < func->variables.num; i++)
     {
-        struct ir_variable *var = program->variables.items[i];
+        struct ir_variable *var = func->variables.items[i];
         if (!strcmp(var->name, name))
         {
             return var;
@@ -36,35 +54,33 @@ struct ir_variable *ir_variable_lookup(struct ir_program *program,
 
 /* these maybe shouldn't be a pointer, but we could add types to ir_value in the
  * future */
-struct ir_value *ir_value_alloc_reg(struct ir_program *program)
+struct ir_value *ir_value_alloc_reg(struct ir_func *func)
 {
     struct ir_value *out = malloc(sizeof(struct ir_value));
     out->type = IR_VALUE_REIGSTER;
-    out->var.num = program->register_offset;
-    program->register_offset++;
+    out->var.num = func->register_offset;
+    func->register_offset++;
     return out;
 }
-struct ir_value *ir_value_alloc_immediate(struct ir_program *program,
-                                          ptr_t value)
+struct ir_value *ir_value_alloc_immediate(struct ir_func *func, ptr_t value)
 {
     struct ir_value *out = malloc(sizeof(struct ir_value));
     out->type = IR_VALUE_IMMEDIATE;
     out->value = value;
     return out;
 }
-struct ir_value *ir_value_alloc_label(struct ir_program *program,
+struct ir_value *ir_value_alloc_label(struct ir_func *func,
                                       struct ir_instruction *inst)
 {
     struct ir_value *out = malloc(sizeof(struct ir_value));
     out->type = IR_VALUE_LABEL;
-    array_macro_append(&program->labels, (struct ir_label){inst});
-    out->label.label_num = program->labels.num - 1;
+    array_macro_append(&func->labels, (struct ir_label){inst});
+    out->label.label_num = func->labels.num - 1;
     return out;
 }
 struct ir_value *ir_value_alloc_ptr(u64 addr)
 {
     struct ir_value *out = malloc(sizeof(struct ir_value));
-    out->type = IR_VALUE_PTR;
     out->ptr.addr = addr;
     return out;
 }
@@ -150,17 +166,17 @@ struct ir_operation *ir_operation_alloc_phi(struct ir_value *dest,
     return out;
 }
 
-void ir_add_instruction(struct ir_program *program, struct ir_instruction *ins)
+void ir_add_instruction(struct ir_func *func, struct ir_instruction *ins)
 {
-    list_push_end(&ins->list, &program->instructions);
+    list_push_end(&ins->list, &func->instructions);
 }
 
-struct ir_value *ast_value_convert_ir(struct ir_program *program,
+struct ir_value *ast_value_convert_ir(struct ir_func *func,
                                       struct ast_value value)
 {
     if (value.is_var)
     {
-        struct ir_variable *var = ir_variable_lookup(program, value.varname);
+        struct ir_variable *var = ir_variable_lookup(func, value.varname);
 
         NOT_NULL(var, "undeclared variable %s", value.varname);
 
@@ -171,49 +187,48 @@ struct ir_value *ast_value_convert_ir(struct ir_program *program,
     }
     else
     {
-        return ir_value_alloc_immediate(program, value.literal.integer);
+        return ir_value_alloc_immediate(func, value.literal.integer);
     }
 }
 
-struct ir_value *ir_generate_label(struct ir_program *program)
+struct ir_value *ir_generate_label(struct ir_func *func)
 {
     struct ir_value *label_value =
-        ir_value_alloc_label(program, IR_PROGRAM_CURRENT_INS(program));
+        ir_value_alloc_label(func, IR_PROGRAM_CURRENT_INS(func));
     struct ir_instruction *label_op =
         ir_inst_alloc_label(label_value->label.label_num);
-    list_push_end(&label_op->list, &program->instructions);
+    list_push_end(&label_op->list, &func->instructions);
     return label_value;
 }
 
-struct ir_value *ir_generate_expr_impl(struct ir_program *program,
+struct ir_value *ir_generate_expr_impl(struct ir_func *func,
 
                                        struct ast_expr *expr)
 {
     switch (expr->type)
     {
     case AST_EXPRESSION_VALUE:;
-        return ast_value_convert_ir(program, expr->value);
+        return ast_value_convert_ir(func, expr->value);
     case AST_EXPRESSION_UNARY_OPERATOR:
     {
         struct ir_value *value =
-            ir_generate_expr_impl(program, expr->unary_operator.expr);
-        struct ir_value *out = ir_value_alloc_reg(program);
+            ir_generate_expr_impl(func, expr->unary_operator.expr);
+        struct ir_value *out = ir_value_alloc_reg(func);
         switch (expr->unary_operator.operator)
         {
         case TOKEN_STAR:;
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_LOAD, out, value, NULL));
             break;
         case TOKEN_REFERENCE:
             ir_add_instruction(
-                program, ir_inst_alloc_op(IR_OP_ADDR_OF, out, value, NULL));
+                func, ir_inst_alloc_op(IR_OP_ADDR_OF, out, value, NULL));
             break;
 
         case TOKEN_INCREMENT:
             ir_add_instruction(
-                program,
-                ir_inst_alloc_op(IR_OP_ADD, value, value,
-                                 ir_value_alloc_immediate(program, 1)));
+                func, ir_inst_alloc_op(IR_OP_ADD, value, value,
+                                       ir_value_alloc_immediate(func, 1)));
             break;
         default:
             PANIC("invalid unary operator %s",
@@ -223,50 +238,50 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
     }
     case AST_EXPRESSION_OPERATOR:;
 
-        struct ir_value *out = ir_value_alloc_reg(program);
-        struct ir_value *lhs = ir_generate_expr_impl(program, expr->lhs);
-        struct ir_value *rhs = ir_generate_expr_impl(program, expr->rhs);
+        struct ir_value *out = ir_value_alloc_reg(func);
+        struct ir_value *lhs = ir_generate_expr_impl(func, expr->lhs);
+        struct ir_value *rhs = ir_generate_expr_impl(func, expr->rhs);
 
         enum ir_operation_type op_type = IR_OP_INVALID;
         switch (expr->operator)
         {
         case TOKEN_PLUS:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_ADD, out, lhs, rhs));
             break;
         case TOKEN_MINUS:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_SUB, out, lhs, rhs));
             break;
         case TOKEN_STAR:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_MUL, out, lhs, rhs));
             break;
         case TOKEN_LESS_EQUAL:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_SET_LE, out, lhs, rhs));
             break;
         case TOKEN_LESS:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_SET_LESS, out, lhs, rhs));
             break;
         case TOKEN_GREATER_EQUAL:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_SET_GE, out, lhs, rhs));
             break;
         case TOKEN_GREATER:
             ir_add_instruction(
-                program, ir_inst_alloc_op(IR_OP_SET_GREATER, out, lhs, rhs));
+                func, ir_inst_alloc_op(IR_OP_SET_GREATER, out, lhs, rhs));
             break;
 
         /* might not work */
         case TOKEN_ASSIGN:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_MOV, out, lhs, rhs));
             break;
 
         case TOKEN_EQUALS:
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_SET_EQ, out, lhs, rhs));
             break;
         case TOKEN_AND:
@@ -275,43 +290,43 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
              * optimizations that could be done there */
 
             ir_add_instruction(
-                program,
+                func,
                 ir_inst_alloc_op(IR_OP_MOV, out,
-                                 ir_value_alloc_immediate(program, 0), NULL));
+                                 ir_value_alloc_immediate(func, 0), NULL));
 
             struct ir_instruction *jump_op =
                 ir_inst_alloc_op(IR_OP_JZ, lhs, NULL, NULL);
-            ir_add_instruction(program, jump_op);
+            ir_add_instruction(func, jump_op);
 
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_SET_NZ, out, rhs, NULL));
 
-            jump_op->op.two = ir_generate_label(program);
+            jump_op->op.two = ir_generate_label(func);
             break;
         }
 
         case TOKEN_OR:
         {
             ir_add_instruction(
-                program,
+                func,
                 ir_inst_alloc_op(IR_OP_MOV, out,
-                                 ir_value_alloc_immediate(program, 0), NULL));
+                                 ir_value_alloc_immediate(func, 0), NULL));
 
             struct ir_instruction *jump_op =
                 ir_inst_alloc_op(IR_OP_JNZ, lhs, NULL, NULL);
-            ir_add_instruction(program, jump_op);
+            ir_add_instruction(func, jump_op);
             struct ir_instruction *jump_op2 =
                 ir_inst_alloc_op(IR_OP_JZ, rhs, NULL, NULL);
-            ir_add_instruction(program, jump_op2);
+            ir_add_instruction(func, jump_op2);
 
-            jump_op->op.two = ir_generate_label(program);
+            jump_op->op.two = ir_generate_label(func);
 
             ir_add_instruction(
-                program,
+                func,
                 ir_inst_alloc_op(IR_OP_MOV, out,
-                                 ir_value_alloc_immediate(program, 1), NULL));
+                                 ir_value_alloc_immediate(func, 1), NULL));
 
-            jump_op2->op.two = ir_generate_label(program);
+            jump_op2->op.two = ir_generate_label(func);
 
             break;
         }
@@ -325,28 +340,27 @@ struct ir_value *ir_generate_expr_impl(struct ir_program *program,
     }
 }
 
-struct ir_value *ir_generate_expr(struct ir_program *program,
-                                  struct ir_value *dest, struct ast_expr *expr)
+struct ir_value *ir_generate_expr(struct ir_func *func, struct ir_value *dest,
+                                  struct ast_expr *expr)
 {
     if (expr->type == AST_EXPRESSION_VALUE)
     {
-        struct ir_value *expr_value =
-            ast_value_convert_ir(program, expr->value);
+        struct ir_value *expr_value = ast_value_convert_ir(func, expr->value);
         struct ir_value *dest_value = dest;
         ir_add_instruction(
-            program, ir_inst_alloc_op(IR_OP_MOV, dest_value, expr_value, NULL));
+            func, ir_inst_alloc_op(IR_OP_MOV, dest_value, expr_value, NULL));
         return dest_value;
     }
     else
     {
-        struct ir_value *result = ir_generate_expr_impl(program, expr);
-        ir_add_instruction(program,
+        struct ir_value *result = ir_generate_expr_impl(func, expr);
+        ir_add_instruction(func,
                            ir_inst_alloc_op(IR_OP_MOV, dest, result, NULL));
         return dest;
     }
 }
 
-void ir_generate_expr_assign(struct ir_program *program, struct ast_expr *expr)
+void ir_generate_expr_assign(struct ir_func *func, struct ast_expr *expr)
 {
     /* TODO: need to support statements like
      * 1 + 1
@@ -367,17 +381,16 @@ void ir_generate_expr_assign(struct ir_program *program, struct ast_expr *expr)
         struct ir_value *lhs;
         if (expr->lhs->type == AST_EXPRESSION_VALUE)
         {
-            lhs = ast_value_convert_ir(program, expr->lhs->value);
+            lhs = ast_value_convert_ir(func, expr->lhs->value);
         }
         else if (expr->lhs->type == AST_EXPRESSION_UNARY_OPERATOR &&
                  expr->lhs->unary_operator.operator == TOKEN_STAR)
         {
-            lhs =
-                ir_generate_expr_impl(program, expr->lhs->unary_operator.expr);
-            struct ir_value *rhs = ir_value_alloc_reg(program);
-            ir_generate_expr(program, rhs, expr->rhs);
+            lhs = ir_generate_expr_impl(func, expr->lhs->unary_operator.expr);
+            struct ir_value *rhs = ir_value_alloc_reg(func);
+            ir_generate_expr(func, rhs, expr->rhs);
 
-            ir_add_instruction(program,
+            ir_add_instruction(func,
                                ir_inst_alloc_op(IR_OP_STORE, lhs, rhs, NULL));
 
             return;
@@ -386,11 +399,11 @@ void ir_generate_expr_assign(struct ir_program *program, struct ast_expr *expr)
         {
             PANIC("expression not assignable");
         }
-        ir_generate_expr(program, lhs, expr->rhs);
+        ir_generate_expr(func, lhs, expr->rhs);
     }
     else if (expr->type == AST_EXPRESSION_UNARY_OPERATOR)
     {
-        ir_generate_expr_impl(program, expr);
+        ir_generate_expr_impl(func, expr);
     }
 
     /* struct ir_instruction *result_op = IR_PROGRAM_CURRENT_INS(program); */
@@ -400,120 +413,119 @@ void ir_generate_expr_assign(struct ir_program *program, struct ast_expr *expr)
     /* array_macro_append(&var->values, version); */
 }
 
-void ir_generate_if_chain(struct ir_program *program, struct list *entries)
+void ir_generate_if_chain(struct ir_func *func, struct list *entries)
 {
     /* FIXME: there should maybe be a better way of allocating labels, doing it
      * like this means that you need to change the instruction that is passed as
      * null in the program->labels array when you actually use it.
      */
-    struct ir_value *end_label = ir_value_alloc_label(program, NULL);
+    struct ir_value *end_label = ir_value_alloc_label(func, NULL);
 
     struct list *pos;
     list_for_each(pos, entries)
     {
         struct ast_if_chain_entry *ent =
             containerof(pos, struct ast_if_chain_entry, list);
-        struct ir_value *condition = ir_value_alloc_reg(program);
+        struct ir_value *condition = ir_value_alloc_reg(func);
         if (ent->expr != NULL)
         {
-            ir_generate_expr(program, condition, ent->expr);
-            program->current_scope_depth++;
+            ir_generate_expr(func, condition, ent->expr);
+            func->current_scope_depth++;
 
             struct ir_instruction *jump_op =
                 ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
-            ir_add_instruction(program, jump_op);
+            ir_add_instruction(func, jump_op);
 
-            ir_generate_block(program, &ent->block);
+            ir_generate_block(func, &ent->block);
 
             ir_add_instruction(
-                program, ir_inst_alloc_op(IR_OP_JMP, end_label, NULL, NULL));
+                func, ir_inst_alloc_op(IR_OP_JMP, end_label, NULL, NULL));
 
-            jump_op->op.two = ir_generate_label(program);
+            jump_op->op.two = ir_generate_label(func);
 
-            program->current_scope_depth--;
+            func->current_scope_depth--;
         }
         else
         {
-            ir_generate_block(program, &ent->block);
+            ir_generate_block(func, &ent->block);
         }
     }
 
     /* add end_label as a label to the program */
-    struct ir_instruction *current = IR_PROGRAM_CURRENT_INS(program);
-    program->labels.items[end_label->label.label_num] =
-        (struct ir_label){current};
+    struct ir_instruction *current = IR_PROGRAM_CURRENT_INS(func);
+    func->labels.items[end_label->label.label_num] = (struct ir_label){current};
     struct ir_instruction *label_inst =
         ir_inst_alloc_label(end_label->label.label_num);
-    list_push_end(&label_inst->list, &program->instructions);
+    list_push_end(&label_inst->list, &func->instructions);
 }
 
-void ir_generate_statement(struct ir_program *program,
+void ir_generate_statement(struct ir_func *func,
                            struct ast_statement *statement)
 {
 
     switch (statement->type)
     {
     case AST_STATEMENT_EXPR:
-        ir_generate_expr_assign(program, statement->expr);
+        ir_generate_expr_assign(func, statement->expr);
 
         break;
     case AST_STATEMENT_IF:;
-        ir_generate_if_chain(program, &statement->if_chain.entries);
+        ir_generate_if_chain(func, &statement->if_chain.entries);
 
         break;
     case AST_STATEMENT_WHILE:
     {
 
-        struct ir_value *loop_start = ir_generate_label(program);
-        program->current_scope_depth++;
+        struct ir_value *loop_start = ir_generate_label(func);
+        func->current_scope_depth++;
 
-        struct ir_value *condition = ir_value_alloc_reg(program);
-        ir_generate_expr(program, condition, statement->while_statement.expr);
+        struct ir_value *condition = ir_value_alloc_reg(func);
+        ir_generate_expr(func, condition, statement->while_statement.expr);
 
         struct ir_instruction *cond_jump_op =
             ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
-        ir_add_instruction(program, cond_jump_op);
-        ir_generate_block(program, &statement->while_statement.block);
+        ir_add_instruction(func, cond_jump_op);
+        ir_generate_block(func, &statement->while_statement.block);
 
-        ir_add_instruction(program,
+        ir_add_instruction(func,
                            ir_inst_alloc_op(IR_OP_JMP, loop_start, NULL, NULL));
-        cond_jump_op->op.two = ir_generate_label(program);
+        cond_jump_op->op.two = ir_generate_label(func);
 
-        program->current_scope_depth--;
+        func->current_scope_depth--;
         break;
     }
 
     case AST_STATEMENT_FOR:
     {
-        ir_generate_expr_assign(program, statement->for_statement.expr1);
-        struct ir_value *start_label = ir_generate_label(program);
+        ir_generate_expr_assign(func, statement->for_statement.expr1);
+        struct ir_value *start_label = ir_generate_label(func);
 
-        struct ir_value *condition = ir_value_alloc_reg(program);
-        ir_generate_expr(program, condition, statement->for_statement.expr2);
+        struct ir_value *condition = ir_value_alloc_reg(func);
+        ir_generate_expr(func, condition, statement->for_statement.expr2);
 
         struct ir_instruction *cond_jump_op =
             ir_inst_alloc_op(IR_OP_JZ, condition, NULL, NULL);
-        ir_add_instruction(program, cond_jump_op);
+        ir_add_instruction(func, cond_jump_op);
 
-        ir_generate_block(program, &statement->for_statement.block);
-        ir_generate_expr_assign(program, statement->for_statement.expr3);
+        ir_generate_block(func, &statement->for_statement.block);
+        ir_generate_expr_assign(func, statement->for_statement.expr3);
         ir_add_instruction(
-            program, ir_inst_alloc_op(IR_OP_JMP, start_label, NULL, NULL));
+            func, ir_inst_alloc_op(IR_OP_JMP, start_label, NULL, NULL));
 
-        cond_jump_op->op.two = ir_generate_label(program);
+        cond_jump_op->op.two = ir_generate_label(func);
 
         break;
     }
     case AST_STATEMENT_DECLARE:;
         struct ir_variable *var = ir_variable_alloc(statement->varname);
-        array_macro_append(&program->variables, var);
-        struct ir_value *val = ir_value_alloc_reg(program);
-        ir_generate_expr(program, val, statement->init_value);
+        array_macro_append(&func->variables, var);
+        struct ir_value *val = ir_value_alloc_reg(func);
+        ir_generate_expr(func, val, statement->init_value);
 
         struct ir_variable_version version =
             /* taking address of op here might be stupid */
-            (struct ir_variable_version){&IR_PROGRAM_CURRENT_INS(program)->op,
-                                         val, program->current_scope_depth};
+            (struct ir_variable_version){&IR_PROGRAM_CURRENT_INS(func)->op, val,
+                                         func->current_scope_depth};
         array_macro_append(&var->values, version);
 
         break;
@@ -523,10 +535,10 @@ void ir_generate_statement(struct ir_program *program,
          * register that would be automatically mapped to the architecture
          * return value */
 
-        struct ir_value *return_dest = ir_value_alloc_reg(program);
-        ir_generate_expr(program, return_dest, statement->expr);
+        struct ir_value *return_dest = ir_value_alloc_reg(func);
+        ir_generate_expr(func, return_dest, statement->expr);
         ir_add_instruction(
-            program, ir_inst_alloc_op(IR_OP_RET, return_dest, NULL, NULL));
+            func, ir_inst_alloc_op(IR_OP_RET, return_dest, NULL, NULL));
         break;
     }
 }
@@ -551,13 +563,6 @@ void ir_value_log(struct ir_value *value, struct log_level *level)
             log_multiline_start(level);
             log_level(*level, "label(");
             log_level(*level, "%d", value->label.label_num);
-            log_level(*level, ")");
-            log_multiline_end(level);
-            break;
-        case IR_VALUE_PTR:
-            log_multiline_start(level);
-            log_level(*level, "p(");
-            log_level(*level, "%d", value->ptr.addr);
             log_level(*level, ")");
             log_multiline_end(level);
             break;
@@ -609,11 +614,10 @@ void ir_instruction_log(struct log_level *level, struct ir_instruction *inst)
     }
 }
 
-void ir_display(struct ir_program *program, struct log_level *level)
+void ir_display_func(struct ir_func *func, struct log_level *level)
 {
-    log_multiline_start(level);
     struct list *pos;
-    list_for_each(pos, &program->instructions)
+    list_for_each(pos, &func->instructions)
     {
         struct ir_instruction *inst =
             containerof(pos, struct ir_instruction, list);
@@ -623,16 +627,42 @@ void ir_display(struct ir_program *program, struct log_level *level)
     log_multiline_end(level);
 }
 
-void ir_generate_block(struct ir_program *program, struct list *statements)
+void ir_display(struct ir_program *program, struct log_level *level)
+{
+    log_multiline_start(level);
+    for (size_t i = 0; i < program->functions.num; i++)
+    {
+        ir_display_func(program->functions.items[i], level);
+    }
+}
+
+void ir_generate_block(struct ir_func *func, struct list *statements)
 {
     struct list *pos;
     list_for_each(pos, statements)
     {
-        ir_generate_statement(program,
+        ir_generate_statement(func,
                               containerof(pos, struct ast_statement, list));
     }
 }
 
-void ir_generate_ast(struct ir_program *program, struct list *top_statements)
+void ir_generate_ast(struct ir_program *program, struct ast *ast)
 {
+    struct list *pos;
+    list_for_each(pos, &ast->top_statements_head)
+    {
+        struct ast_top_statement *statement =
+            containerof(pos, struct ast_top_statement, list);
+        switch (statement->type)
+        {
+        case AST_TOP_STATEMENT_FUNC:;
+            struct ir_func *func = ir_func_alloc();
+            array_macro_append(&program->functions, func);
+            ir_generate_block(func, &statement->function->block);
+            break;
+        default:
+            PANIC("unhandled ast top statement type %d in ir", statement->type);
+        }
+    }
 }
+

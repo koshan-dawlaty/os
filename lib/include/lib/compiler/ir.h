@@ -9,7 +9,7 @@ struct ir_label
     struct ir_instruction *instruction;
 };
 
-struct ir_program
+struct ir_func
 {
     struct list instructions;
     size_t register_offset;
@@ -29,6 +29,27 @@ struct ir_program
         size_t capacity;
     } variables;
 };
+
+struct ir_program
+{
+
+    /* this (and variables) should probably a hashmap but i dont want to make
+     * one right now
+     */
+    struct
+    {
+        struct ir_func **items;
+        size_t num;
+        size_t capacity;
+    } functions;
+};
+
+static inline void ir_program_init(struct ir_program *program)
+{
+    program->functions.items = NULL;
+    program->functions.num = 0;
+    program->functions.capacity = 0;
+}
 
 #define IR_PROGRAM_CURRENT_INS(program)                                        \
     (containerof(((program)->instructions.prev), struct ir_instruction, list))
@@ -56,14 +77,12 @@ struct ir_value
     {
         IR_VALUE_IMMEDIATE,
         IR_VALUE_REIGSTER,
-        IR_VALUE_PTR,
         IR_VALUE_LABEL,
     } type;
 };
 
-struct ir_value *ir_value_alloc_immediate(struct ir_program *program,
-                                          ptr_t value);
-struct ir_value *ir_value_alloc_reg(struct ir_program *program);
+struct ir_value *ir_value_alloc_immediate(struct ir_func *, ptr_t value);
+struct ir_value *ir_value_alloc_reg(struct ir_func *);
 
 struct ir_variable_version
 {
@@ -93,9 +112,7 @@ enum ir_operation_type
     IR_OP_SUB,
     IR_OP_MUL,
 
-    /* two must be a IR_VALUE_PTR */
     IR_OP_STORE,
-    /* one must be a IR_VALUE_PTR */
     IR_OP_LOAD,
 
     /* the way that this should actually work is that values are, in ir,
@@ -128,7 +145,7 @@ enum ir_operation_type
     IR_OP_SET_LE,
     /* set one to two < three */
     IR_OP_SET_LESS,
-	
+
     IR_OP_SET_GE,
     IR_OP_SET_GREATER,
 
@@ -190,73 +207,15 @@ struct ir_instruction *ir_inst_alloc_op(enum ir_operation_type type,
                                         struct ir_value *one,
                                         struct ir_value *two,
                                         struct ir_value *three);
-void ir_add_instruction(struct ir_program *program, struct ir_instruction *ins);
+void ir_add_instruction(struct ir_func *func, struct ir_instruction *ins);
 
 void ir_display(struct ir_program *program, struct log_level *level);
 void ir_value_log(struct ir_value *value, struct log_level *level);
 void ir_instruction_log(struct log_level *level, struct ir_instruction *inst);
 
-void ir_generate_block(struct ir_program *program, struct list *statements);
-void ir_remove_phi(struct ir_program *program);
+void ir_generate_block(struct ir_func *, struct list *statements);
 
-struct cfg_node
-{
-    struct
-    {
-        struct ir_instruction **items;
-        size_t num;
-        size_t capacity;
-    } instructions;
+void ir_generate_ast(struct ir_program *program, struct ast *ast);
 
-    struct
-    {
-        struct cfg_node **items;
-        size_t num;
-        size_t capacity;
-    } children;
-
-    /* having pointers to the parent of each node might be unnecessary, this is
-     * used for getting dominance frontier, you can maybe iterate backwards
-     * through all nodes and see the predecessors that way? */
-    /* immediate predecessors */
-    struct
-    {
-        struct cfg_node **items;
-        size_t num;
-        size_t capacity;
-    } parents;
-
-    /* this maybe does not need to be its own array, you could do this as a
-     * tree, and it would definitly be faster */
-    struct
-    {
-        struct cfg_node **items;
-        size_t num;
-        size_t capacity;
-    } dominance;
-
-    struct
-    {
-        struct cfg_node **items;
-        size_t num;
-        size_t capacity;
-    } dominance_frontier;
-};
-struct cfg_parser
-{
-    struct
-    {
-        struct cfg_node **items;
-        size_t num;
-        size_t capacity;
-    } nodes;
-};
-
-struct cfg_node *cfg_parse(struct cfg_parser *parser,
-                           struct ir_program *program, int end_label_num,
-                           struct list *start_list);
-void cfg_display(struct cfg_node *root);
-void cfg_set_dominance(struct cfg_parser *parser, struct cfg_node *root);
-void cfg_set_dominance_frontier(struct cfg_parser *parser);
 
 #endif

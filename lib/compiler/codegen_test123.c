@@ -196,12 +196,10 @@ void test123_generate_op(struct bytecode_array *code, struct ir_operation *op)
     }
 }
 
-void test123_generate_ir(struct bytecode_array *code,
-                         struct ir_program *program)
+void test123_generate_func(struct bytecode_array *code, struct ir_func *func)
 {
-
     struct list *pos;
-    list_for_each(pos, &program->instructions)
+    list_for_each(pos, &func->instructions)
     {
         struct ir_instruction *inst =
             containerof(pos, struct ir_instruction, list);
@@ -220,5 +218,14 @@ void test123_generate_ir(struct bytecode_array *code,
                 test123_generate_op(code, &inst->op);
             }
         }
+    }
+}
+void test123_generate_ir(struct bytecode_array *code,
+                         struct ir_program *program)
+{
+
+    for (size_t i = 0; i < program->functions.num; i++)
+    {
+        test123_generate_func(code, program->functions.items[i]);
     }
 }
