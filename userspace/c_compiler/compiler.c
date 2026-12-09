@@ -42,6 +42,8 @@ void ir_test()
 
     const char *expr_str = MACRO_STR(
 
+        int f() { return 3; }
+
         int main() {
             /* return 5 * 2 - (7 - 2 * 6) + 8 * (4 + 1) - 9 + 2 + 3 * 4 - 6 * 2
              * + 7
@@ -56,10 +58,7 @@ void ir_test()
 
             /* return *ptr; */
 
-            int x = 10;
-            int y = 20;
-
-            return x + y;
+            return f() + 4;
         }
 
     );
@@ -81,8 +80,8 @@ void ir_test()
     ir_generate_ast(&program, &ast);
     ir_display(&program, &LOG_INFO);
 
-
-    struct bytecode_array code = {0};
+    struct bytecode_array code;
+    codegen_init_bytecode(&code);
     /* test123_generate_ir(&code, &program); */
     codegen_generate_ir(&code, &program);
 
@@ -111,7 +110,8 @@ void ir_test()
     logd("\n");
     log_multiline_end(&LOG_DEBUG);
 
-    run_code(code.items, code.num);
+    int retval = codegen_run(&code);
+	logd("returned:%d", retval);
 }
 
 void run_from_str(const char *str)
@@ -135,9 +135,10 @@ void run_from_str(const char *str)
     ir_generate_ast(&program, &ast);
     ir_display(&program, &LOG_INFO);
 
-    struct bytecode_array code = {0};
+    struct bytecode_array code;
+    codegen_init_bytecode(&code);
     codegen_generate_ir(&code, &program);
-    printf("return:%d\n", run_code(code.items, code.num));
+    printf("return:%d\n", codegen_run(&code));
 }
 
 int main(int argc, char **argv)

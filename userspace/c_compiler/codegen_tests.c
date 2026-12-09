@@ -34,9 +34,10 @@ struct test_result *test_codegen_program(const char *program_str, int expected)
     ir_program_init(&program);
     ir_generate_ast(&program, &ast);
 
-    struct bytecode_array code = {0};
+    struct bytecode_array code;
+    codegen_init_bytecode(&code);
     codegen_generate_ir(&code, &program);
-    int got = run_code(code.items, code.num);
+    int got = codegen_run(&code);
     ASSERT_EQ(got, expected, ", %s (%d) != %d", program_str, expected, got);
 
     TEST_OK();
@@ -521,6 +522,27 @@ TEST_CODEGEN(codegen_test_or_and_expr1, MACRO_STR(int main() {
         return 1 || 0 && 1;
     }
 	), 1)
+
+TEST_CODEGEN(codegen_test_function1, MACRO_STR(
+	int f() { return 3; }
+
+	int main() {
+        return f() + 4;
+    }
+	), 7)
+TEST_CODEGEN(codegen_test_function2, MACRO_STR(
+	int f() {
+		return 3;
+	}
+	
+	int g() {
+	return 6;
+	}
+
+	int main() {
+        return g() + f() + 4;
+    }
+	), 13)
 
 // clang-format on
 //

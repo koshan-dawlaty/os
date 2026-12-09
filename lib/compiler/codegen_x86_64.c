@@ -7,28 +7,32 @@
 #include <lib/list.h>
 #include <lib/log.h>
 #include <lib/utils.h>
+#include <string.h>
 #include <sys/syscall.h>
 #include <tests/tests.h>
 #include <unistd.h>
 #include <userspace/mouse.h>
 #include <utils.h>
 
-int run_code(u8 *bytecode, size_t len)
+/* this is used so codegen_debug.gdb can break on this and have a consistent
+ * amount of steps before entering the code */
+int run_code(int (*func)())
+{
+    return func();
+}
+
+int codegen_run(struct bytecode_array *code)
 {
 
-    int retval = ((int (*)())bytecode)();
-    logd("returned:%d", retval);
-    return retval;
-
-    u8 *binary_test = malloc(9 + sizeof(bytecode));
-    binary_test[0] = 'T';
-    binary_test[1] = 'E';
-    binary_test[2] = 'S';
-    binary_test[3] = 'T';
-    binary_test[4] = 0;
-    *(u32 *)(binary_test + 5) = sizeof(bytecode);
-    memcpy(binary_test + 9, bytecode, len);
-    syscall_wrapper_asm(SYS_load_simple_binary, (ptr_t)binary_test, 0, 0, 0, 0);
+    for (size_t i = 0; i < code->functions.num; i++)
+    {
+        struct codegen_func func = array_at(&code->functions, i);
+        if (!strcmp(func.name, "main"))
+        {
+            return run_code((int (*)())code->items + func.start_offset);
+        }
+    }
+    PANIC("didn't find main");
 }
 
 extern int syscall_wrapper_asm(ptr_t ax, ptr_t bx, ptr_t cx, ptr_t dx, ptr_t si,
@@ -403,6 +407,52 @@ size_t generate_jump(struct bytecode_array *code)
     return code->num - 4;
 }
 
+struct codegen_value *codegen_convert_ir_value(struct bytecode_array *code,
+                                               struct ir_value *value)
+{
+    if (value == NULL)
+    {
+        return NULL;
+    }
+    switch (value->type)
+    {
+    case IR_VALUE_IMMEDIATE:
+        return codegen_value_alloc(CODEGEN_VALUE_IMMEDIATE, value->value);
+    case IR_VALUE_REIGSTER:
+        return codegen_value_alloc(CODEGEN_VALUE_STACK,
+                                   code->stack_offset - (value->var.num * 8));
+    case IR_VALUE_LABEL:
+        /* labels should be handled by using the struct ir_value, codegen does
+         * not need a value for them */
+        return NULL;
+    }
+}
+
+void generate_call(struct bytecode_array *code,
+                   struct ir_instruction *call_inst)
+{
+
+    for (size_t i = 0; i < code->functions.num; i++)
+    {
+        struct codegen_func func = code->functions.items[i];
+        if (!strcmp(func.name, call_inst->call.function_name))
+        {
+            int offset = ((int)func.start_offset - (int)code->num) - 5;
+
+
+            array_macro_append_v(code, 0xE8, offset, offset >> 8, offset >> 16,
+                                 offset >> 24);
+
+            struct codegen_value *dest =
+                codegen_convert_ir_value(code, call_inst->call.return_value);
+            generate_mov(code, dest,
+                         &CODEGEN_VALUE_INIT(CODEGEN_VALUE_REGISTER, 0));
+            return;
+        }
+    }
+    PANIC("could not find func %s", call_inst->call.function_name);
+}
+
 static void codegen_write_jump_offset(struct bytecode_array *code,
                                       size_t offset, u32 new_value)
 {
@@ -535,27 +585,6 @@ void generate_return(struct bytecode_array *code)
         code, &(struct codegen_value){CODEGEN_VALUE_REGISTER, 0b100},
         &(struct codegen_value){CODEGEN_VALUE_IMMEDIATE, code->stack_offset});
     array_macro_append_v(code, 0xc3);
-}
-
-struct codegen_value *codegen_convert_ir_value(struct bytecode_array *code,
-                                               struct ir_value *value)
-{
-    if (value == NULL)
-    {
-        return NULL;
-    }
-    switch (value->type)
-    {
-    case IR_VALUE_IMMEDIATE:
-        return codegen_value_alloc(CODEGEN_VALUE_IMMEDIATE, value->value);
-    case IR_VALUE_REIGSTER:
-        return codegen_value_alloc(CODEGEN_VALUE_STACK,
-                                   code->stack_offset - (value->var.num * 8));
-    case IR_VALUE_LABEL:
-        /* labels should be handled by using the struct ir_value, codegen does
-         * not need a value for them */
-        return NULL;
-    }
 }
 
 /* correctly sets jump offsets a label for an offset and an ir_value for a
@@ -719,11 +748,11 @@ void codegen_generate_func(struct bytecode_array *code, struct ir_func *func)
     {
         struct ir_instruction *inst =
             containerof(pos, struct ir_instruction, list);
-        if (inst->is_label)
+        if (inst->type == IR_INST_LABEL)
         {
             codegen_generate_label(code, inst->label.label_num);
         }
-        else
+        else if (inst->type == IR_INST_OPERATION)
         {
             if (inst->op.is_phi)
             {
@@ -733,6 +762,10 @@ void codegen_generate_func(struct bytecode_array *code, struct ir_func *func)
             {
                 codegen_generate_op(code, &inst->op);
             }
+        }
+        else if (inst->type == IR_INST_CALL)
+        {
+            generate_call(code, inst);
         }
     }
     generate_return(code);
@@ -750,6 +783,13 @@ void codegen_generate_ir(struct bytecode_array *code,
 {
     for (size_t i = 0; i < program->functions.num; i++)
     {
-        codegen_generate_func(code, program->functions.items[i]);
+        /* this is stupid */
+        code->stack_offset = 0;
+        struct ir_func *func = program->functions.items[i];
+        struct codegen_func codegen_func =
+            (struct codegen_func){code->num, strdup(func->name)};
+        array_macro_append(&code->functions, codegen_func);
+        codegen_generate_func(code, func);
+
     }
 }

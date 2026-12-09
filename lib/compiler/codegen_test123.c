@@ -203,11 +203,11 @@ void test123_generate_func(struct bytecode_array *code, struct ir_func *func)
     {
         struct ir_instruction *inst =
             containerof(pos, struct ir_instruction, list);
-        if (inst->is_label)
+        if (inst->type == IR_INST_LABEL)
         {
             PANIC("cant do label yet");
         }
-        else
+        else if (inst->type == IR_INST_OPERATION)
         {
             if (inst->op.is_phi)
             {

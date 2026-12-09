@@ -28,6 +28,8 @@ struct ir_func
         size_t num;
         size_t capacity;
     } variables;
+
+    char *name;
 };
 
 struct ir_program
@@ -197,10 +199,21 @@ struct ir_instruction
         {
             size_t label_num;
         } label;
+
+        struct
+        {
+            struct ir_value *return_value;
+            char *function_name;
+        } call;
     };
 
     struct list list;
-    bool is_label;
+    enum ir_inst_type
+    {
+        IR_INST_OPERATION,
+        IR_INST_LABEL,
+        IR_INST_CALL
+    } type;
 };
 
 struct ir_instruction *ir_inst_alloc_op(enum ir_operation_type type,
@@ -216,6 +229,5 @@ void ir_instruction_log(struct log_level *level, struct ir_instruction *inst);
 void ir_generate_block(struct ir_func *, struct list *statements);
 
 void ir_generate_ast(struct ir_program *program, struct ast *ast);
-
 
 #endif

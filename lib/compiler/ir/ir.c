@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <types.h>
 
-struct ir_func *ir_func_alloc()
+struct ir_func *ir_func_alloc(const char *name)
 {
     struct ir_func *out = malloc(sizeof(struct ir_func));
     list_init_head(&out->instructions);
@@ -24,6 +24,8 @@ struct ir_func *ir_func_alloc()
     out->variables.items = NULL;
     out->variables.num = 0;
     out->variables.capacity = 0;
+
+    out->name = strdup(name);
 
     return out;
 }
@@ -140,7 +142,7 @@ struct ir_instruction *ir_inst_alloc_op(enum ir_operation_type type,
     out->op.three = three;
     out->op.is_phi = false;
     out->list = LIST_INIT();
-    out->is_label = false;
+    out->type = IR_INST_OPERATION;
 
     return out;
 }
@@ -149,8 +151,19 @@ struct ir_instruction *ir_inst_alloc_label(size_t label_num)
 {
     struct ir_instruction *out = malloc(sizeof(struct ir_instruction));
     out->list = LIST_INIT();
-    out->is_label = true;
+    out->type = IR_INST_LABEL;
     out->label.label_num = label_num;
+    return out;
+}
+
+struct ir_instruction *ir_inst_alloc_call(const char *function_name,
+                                          struct ir_value *return_value)
+{
+    struct ir_instruction *out = malloc(sizeof(struct ir_instruction));
+    out->list = LIST_INIT();
+    out->type = IR_INST_CALL;
+    out->call.return_value = return_value;
+    out->call.function_name = strdup(function_name);
     return out;
 }
 
@@ -202,11 +215,16 @@ struct ir_value *ir_generate_label(struct ir_func *func)
 }
 
 struct ir_value *ir_generate_expr_impl(struct ir_func *func,
-
                                        struct ast_expr *expr)
 {
     switch (expr->type)
     {
+    case AST_EXPRESSION_CALL:;
+
+        struct ir_value *return_value = ir_value_alloc_reg(func);
+        ir_add_instruction(
+            func, ir_inst_alloc_call(expr->call.function_name, return_value));
+        return return_value;
     case AST_EXPRESSION_VALUE:;
         return ast_value_convert_ir(func, expr->value);
     case AST_EXPRESSION_UNARY_OPERATOR:
@@ -603,15 +621,19 @@ void ir_operation_log(struct ir_operation *op, struct log_level *level)
 
 void ir_instruction_log(struct log_level *level, struct ir_instruction *inst)
 {
-    if (!inst->is_label)
+    if (inst->type == IR_INST_OPERATION)
     {
         ir_operation_log(&inst->op, level);
     }
-    else
+    else if (inst->type == IR_INST_LABEL)
     {
         log_level(*level, "LABEL %d", inst->label.label_num);
         log_level(*level, "\n");
-    }
+    } else if (inst->type == IR_INST_CALL) {
+        log_level(*level, "CALL %s ", inst->call.function_name);
+		ir_value_log(inst->call.return_value, level);
+        log_level(*level, "\n");
+	}
 }
 
 void ir_display_func(struct ir_func *func, struct log_level *level)
@@ -656,7 +678,7 @@ void ir_generate_ast(struct ir_program *program, struct ast *ast)
         switch (statement->type)
         {
         case AST_TOP_STATEMENT_FUNC:;
-            struct ir_func *func = ir_func_alloc();
+            struct ir_func *func = ir_func_alloc(statement->function->name);
             array_macro_append(&program->functions, func);
             ir_generate_block(func, &statement->function->block);
             break;
@@ -665,4 +687,3 @@ void ir_generate_ast(struct ir_program *program, struct ast *ast)
         }
     }
 }
-

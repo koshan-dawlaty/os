@@ -89,6 +89,11 @@ u8 array_pop_middle(struct array *array, size_t offset);
  }
  */
 
+#define ARRAY_MACRO_INIT(array)                                                \
+    (array).items = NULL;                                                       \
+    (array).capacity = 0;                                                       \
+    (array).num = 0
+
 /* FIXME: these can maybe be improved by not making them macros, and instead
  * functions that take the size of the type */
 

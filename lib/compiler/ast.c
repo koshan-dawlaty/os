@@ -1404,7 +1404,7 @@ struct ast_error *ast_parse(struct list *tokens, struct ast *ast)
         {
             return error;
         }
-        list_push(&statement->list, &parser.ast->top_statements_head);
+        list_push_end(&statement->list, &parser.ast->top_statements_head);
     }
     return NULL;
 }
