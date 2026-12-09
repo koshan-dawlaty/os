@@ -383,9 +383,10 @@ module test123;
     initial begin
         $dumpfile("wave.vcd");
         $dumpvars(0, test123);
-        forever begin
-            #1 clk = ~clk;
-        end
+        // forever begin
+		// 	$display("clk:%d", clk);
+        //     #1 clk = ~clk;
+        // end
     end
 
     instruction_state_t state = INSTRUCTION_FETCH_1;

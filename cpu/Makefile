@@ -4,7 +4,7 @@ VVP_FILE=$(BIN)/test123.vvp
 IN_FILES=test123.sv
 
 run:
-	verilator --binary -Wno-WIDTH -j 0 --top-module test123 test123.sv
+	verilator --cc --build --exe -Wno-WIDTH --top-module test123 test123.sv verilator.cpp
 	./obj_dir/Vtest123
 
 test:
