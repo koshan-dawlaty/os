@@ -10,50 +10,6 @@
 #include <stdlib.h>
 #include <types.h>
 
-struct ir_func *ir_func_alloc(const char *name)
-{
-    struct ir_func *out = malloc(sizeof(struct ir_func));
-    list_init_head(&out->instructions);
-    out->register_offset = 0;
-    out->current_scope_depth = 0;
-
-    out->labels.items = NULL;
-    out->labels.num = 0;
-    out->labels.capacity = 0;
-
-    out->variables.items = NULL;
-    out->variables.num = 0;
-    out->variables.capacity = 0;
-
-    out->name = strdup(name);
-
-    return out;
-}
-
-struct ir_variable *ir_variable_alloc(const char *name)
-{
-    struct ir_variable *out = malloc(sizeof(struct ir_variable));
-    out->name = strdup(name);
-    out->values.capacity = 0;
-    out->values.num = 0;
-    out->values.items = NULL;
-    return out;
-}
-
-struct ir_variable *ir_variable_lookup(struct ir_func *func, const char *name)
-{
-    for (size_t i = 0; i < func->variables.num; i++)
-    {
-        struct ir_variable *var = func->variables.items[i];
-        if (!strcmp(var->name, name))
-        {
-            return var;
-        }
-    }
-
-    return NULL;
-}
-
 /* these maybe shouldn't be a pointer, but we could add types to ir_value in the
  * future */
 struct ir_value *ir_value_alloc_reg(struct ir_func *func)
@@ -85,6 +41,74 @@ struct ir_value *ir_value_alloc_ptr(u64 addr)
     struct ir_value *out = malloc(sizeof(struct ir_value));
     out->ptr.addr = addr;
     return out;
+}
+
+struct ir_variable *ir_variable_alloc(const char *name)
+{
+    struct ir_variable *out = malloc(sizeof(struct ir_variable));
+    out->name = strdup(name);
+    out->values.capacity = 0;
+    out->values.num = 0;
+    out->values.items = NULL;
+    return out;
+}
+
+static void ir_variable_append(struct ir_func *func, struct ir_variable *var)
+{
+    array_macro_append(&func->variables, var);
+}
+
+struct ir_func *ir_func_alloc(struct ast_function_declare *func_def)
+{
+    struct ir_func *out = malloc(sizeof(struct ir_func));
+    list_init_head(&out->instructions);
+
+    out->args_num = 0;
+
+    out->register_offset = 0;
+    out->current_scope_depth = 0;
+
+    out->labels.items = NULL;
+    out->labels.num = 0;
+    out->labels.capacity = 0;
+
+    out->variables.items = NULL;
+    out->variables.num = 0;
+    out->variables.capacity = 0;
+
+    struct list *pos;
+    list_for_each(pos, &func_def->args_head)
+    {
+        struct ast_function_arg_def *arg =
+            containerof(pos, struct ast_function_arg_def, list);
+
+        struct ir_variable *var = ir_variable_alloc(arg->name);
+
+        /* parameters use the first registers in the function */
+        struct ir_variable_version version = (struct ir_variable_version){
+            ir_value_alloc_reg(out), out->current_scope_depth};
+        array_macro_append(&var->values, version);
+
+        ir_variable_append(out, var);
+        out->args_num++;
+    }
+    out->name = strdup(func_def->name);
+
+    return out;
+}
+
+struct ir_variable *ir_variable_lookup(struct ir_func *func, const char *name)
+{
+    for (size_t i = 0; i < func->variables.num; i++)
+    {
+        struct ir_variable *var = func->variables.items[i];
+        if (!strcmp(var->name, name))
+        {
+            return var;
+        }
+    }
+
+    return NULL;
 }
 
 const char *ir_operation_type_str(enum ir_operation_type type)
@@ -164,6 +188,8 @@ struct ir_instruction *ir_inst_alloc_call(const char *function_name,
     out->type = IR_INST_CALL;
     out->call.return_value = return_value;
     out->call.function_name = strdup(function_name);
+
+    ARRAY_MACRO_INIT(out->call.args);
     return out;
 }
 
@@ -222,8 +248,17 @@ struct ir_value *ir_generate_expr_impl(struct ir_func *func,
     case AST_EXPRESSION_CALL:;
 
         struct ir_value *return_value = ir_value_alloc_reg(func);
-        ir_add_instruction(
-            func, ir_inst_alloc_call(expr->call.function_name, return_value));
+        struct ir_instruction *call_inst =
+            ir_inst_alloc_call(expr->call.function_name, return_value);
+        struct list *pos;
+        list_for_each(pos, &expr->call.arguments_head)
+        {
+            struct ast_function_arg *arg =
+                containerof(pos, struct ast_function_arg, list);
+            struct ir_value *arg_value = ir_generate_expr_impl(func, arg->expr);
+            array_macro_append(&call_inst->call.args, arg_value);
+        }
+        ir_add_instruction(func, call_inst);
         return return_value;
     case AST_EXPRESSION_VALUE:;
         return ast_value_convert_ir(func, expr->value);
@@ -536,14 +571,13 @@ void ir_generate_statement(struct ir_func *func,
     }
     case AST_STATEMENT_DECLARE:;
         struct ir_variable *var = ir_variable_alloc(statement->varname);
-        array_macro_append(&func->variables, var);
+        ir_variable_append(func, var);
         struct ir_value *val = ir_value_alloc_reg(func);
         ir_generate_expr(func, val, statement->init_value);
 
         struct ir_variable_version version =
             /* taking address of op here might be stupid */
-            (struct ir_variable_version){&IR_PROGRAM_CURRENT_INS(func)->op, val,
-                                         func->current_scope_depth};
+            (struct ir_variable_version){val, func->current_scope_depth};
         array_macro_append(&var->values, version);
 
         break;
@@ -629,11 +663,19 @@ void ir_instruction_log(struct log_level *level, struct ir_instruction *inst)
     {
         log_level(*level, "LABEL %d", inst->label.label_num);
         log_level(*level, "\n");
-    } else if (inst->type == IR_INST_CALL) {
-        log_level(*level, "CALL %s ", inst->call.function_name);
-		ir_value_log(inst->call.return_value, level);
+    }
+    else if (inst->type == IR_INST_CALL)
+    {
+        log_level(*level, "CALL ");
+        ir_value_log(inst->call.return_value, level);
+        log_level(*level, " %s ", inst->call.function_name);
+        for (size_t i = 0; i < inst->call.args.num; i++)
+        {
+            ir_value_log(inst->call.args.items[i], level);
+            log_level(*level, " ");
+        }
         log_level(*level, "\n");
-	}
+    }
 }
 
 void ir_display_func(struct ir_func *func, struct log_level *level)
@@ -678,7 +720,7 @@ void ir_generate_ast(struct ir_program *program, struct ast *ast)
         switch (statement->type)
         {
         case AST_TOP_STATEMENT_FUNC:;
-            struct ir_func *func = ir_func_alloc(statement->function->name);
+            struct ir_func *func = ir_func_alloc(statement->function);
             array_macro_append(&program->functions, func);
             ir_generate_block(func, &statement->function->block);
             break;

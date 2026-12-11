@@ -10,6 +10,7 @@
 struct codegen_func
 {
     size_t start_offset;
+	size_t num_args;
     char *name;
 };
 
@@ -50,6 +51,8 @@ struct bytecode_array
     /* list of struct variables in current scope */
     struct list current_scope_vars;
 };
+
+
 
 static inline void codegen_init_bytecode(struct bytecode_array *code)
 {

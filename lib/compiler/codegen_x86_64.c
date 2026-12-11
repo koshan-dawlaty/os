@@ -407,6 +407,27 @@ size_t generate_jump(struct bytecode_array *code)
     return code->num - 4;
 }
 
+static inline struct codegen_value codegen_get_arg_register(size_t arg_num)
+{
+    size_t reg_num;
+    switch (arg_num)
+    {
+    case 0:
+        reg_num = 0b111;
+        break;
+    case 1:
+        reg_num = 0b110;
+        break;
+    case 2:
+        reg_num = 0b010;
+        break;
+    default:
+        PANIC("ran out of registers to use for function arguments");
+    }
+
+    return CODEGEN_VALUE_INIT(CODEGEN_VALUE_REGISTER, reg_num);
+}
+
 struct codegen_value *codegen_convert_ir_value(struct bytecode_array *code,
                                                struct ir_value *value)
 {
@@ -418,45 +439,31 @@ struct codegen_value *codegen_convert_ir_value(struct bytecode_array *code,
     {
     case IR_VALUE_IMMEDIATE:
         return codegen_value_alloc(CODEGEN_VALUE_IMMEDIATE, value->value);
-    case IR_VALUE_REIGSTER:
-        return codegen_value_alloc(CODEGEN_VALUE_STACK,
-                                   code->stack_offset - (value->var.num * 8));
+    case IR_VALUE_REIGSTER:;
+        struct codegen_func current_func =
+            array_at(&code->functions, code->functions.num - 1);
+        size_t reg_num = value->var.num;
+
+        if (reg_num >= current_func.num_args)
+        {
+            return codegen_value_alloc(
+                CODEGEN_VALUE_STACK,
+                code->stack_offset - ((reg_num - current_func.num_args) * 8));
+        }
+        else
+        {
+            struct codegen_value value_stack =
+                codegen_get_arg_register(reg_num);
+            struct codegen_value *value = malloc(sizeof(struct codegen_value));
+            memcpy(value, &value_stack, sizeof(struct codegen_value));
+        
+            return value;
+        }
     case IR_VALUE_LABEL:
         /* labels should be handled by using the struct ir_value, codegen does
          * not need a value for them */
         return NULL;
     }
-}
-
-void generate_call(struct bytecode_array *code,
-                   struct ir_instruction *call_inst)
-{
-
-    for (size_t i = 0; i < code->functions.num; i++)
-    {
-        struct codegen_func func = code->functions.items[i];
-        if (!strcmp(func.name, call_inst->call.function_name))
-        {
-            int offset = ((int)func.start_offset - (int)code->num) - 5;
-
-
-            array_macro_append_v(code, 0xE8, offset, offset >> 8, offset >> 16,
-                                 offset >> 24);
-
-            struct codegen_value *dest =
-                codegen_convert_ir_value(code, call_inst->call.return_value);
-            generate_mov(code, dest,
-                         &CODEGEN_VALUE_INIT(CODEGEN_VALUE_REGISTER, 0));
-            return;
-        }
-    }
-    PANIC("could not find func %s", call_inst->call.function_name);
-}
-
-static void codegen_write_jump_offset(struct bytecode_array *code,
-                                      size_t offset, u32 new_value)
-{
-    *(u32 *)(code->items + offset) = new_value;
 }
 
 struct codegen_value *generate_push(struct bytecode_array *code,
@@ -477,6 +484,52 @@ struct codegen_value *generate_push(struct bytecode_array *code,
     {
         PANIC("not implemented");
     }
+}
+
+void generate_call(struct bytecode_array *code,
+                   struct ir_instruction *call_inst)
+{
+    for (size_t i = 0; i < code->functions.num; i++)
+    {
+        struct codegen_func func = code->functions.items[i];
+        if (!strcmp(func.name, call_inst->call.function_name))
+        {
+
+            for (size_t i = 0; i < call_inst->call.args.num; i++)
+            {
+                struct codegen_value *arg_value = codegen_convert_ir_value(
+                    code, array_at(&call_inst->call.args, i));
+                struct codegen_value reg = codegen_get_arg_register(i);
+                generate_push(code, &reg);
+
+                generate_mov(code, &reg, arg_value);
+            }
+
+            int offset = ((int)func.start_offset - (int)code->num) - 5;
+            array_macro_append_v(code, 0xE8, offset, offset >> 8, offset >> 16,
+                                 offset >> 24);
+
+            for (size_t i = 0; i < call_inst->call.args.num; i++)
+            {
+                struct codegen_value reg = codegen_get_arg_register(i);
+                generate_pop(code, &reg);
+            }
+
+            struct codegen_value *return_dest =
+                codegen_convert_ir_value(code, call_inst->call.return_value);
+
+            generate_mov(code, return_dest,
+                         &CODEGEN_VALUE_INIT(CODEGEN_VALUE_REGISTER, 0));
+            return;
+        }
+    }
+    PANIC("could not find func %s", call_inst->call.function_name);
+}
+
+static void codegen_write_jump_offset(struct bytecode_array *code,
+                                      size_t offset, u32 new_value)
+{
+    *(u32 *)(code->items + offset) = new_value;
 }
 
 void generate_neg(struct bytecode_array *code, struct codegen_value *dest)
@@ -730,7 +783,7 @@ void codegen_generate_phi(struct bytecode_array *code,
 
 void codegen_generate_func(struct bytecode_array *code, struct ir_func *func)
 {
-    size_t vars_size = func->register_offset * 8;
+    size_t vars_size = (func->register_offset * 8) - (func->args_num * 8);
     generate_sub(code, &CODEGEN_VALUE_INIT(CODEGEN_VALUE_REGISTER, 0b100),
                  &CODEGEN_VALUE_INIT(CODEGEN_VALUE_IMMEDIATE, vars_size));
     code->stack_offset += vars_size;
@@ -786,10 +839,10 @@ void codegen_generate_ir(struct bytecode_array *code,
         /* this is stupid */
         code->stack_offset = 0;
         struct ir_func *func = program->functions.items[i];
-        struct codegen_func codegen_func =
-            (struct codegen_func){code->num, strdup(func->name)};
+
+        struct codegen_func codegen_func = (struct codegen_func){
+            code->num, func->args_num, strdup(func->name)};
         array_macro_append(&code->functions, codegen_func);
         codegen_generate_func(code, func);
-
     }
 }

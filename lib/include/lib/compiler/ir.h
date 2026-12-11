@@ -29,6 +29,8 @@ struct ir_func
         size_t capacity;
     } variables;
 
+    size_t args_num;
+
     char *name;
 };
 
@@ -88,7 +90,6 @@ struct ir_value *ir_value_alloc_reg(struct ir_func *);
 
 struct ir_variable_version
 {
-    struct ir_operation *assign_op;
     struct ir_value *var;
     size_t scope_depth;
 };
@@ -203,6 +204,12 @@ struct ir_instruction
         struct
         {
             struct ir_value *return_value;
+            struct
+            {
+                struct ir_value **items;
+                size_t num;
+                size_t capacity;
+            } args;
             char *function_name;
         } call;
     };

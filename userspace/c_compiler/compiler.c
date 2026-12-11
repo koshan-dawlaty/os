@@ -42,7 +42,7 @@ void ir_test()
 
     const char *expr_str = MACRO_STR(
 
-        int f() { return 3; }
+        int f(int x) { return x + 3; }
 
         int main() {
             /* return 5 * 2 - (7 - 2 * 6) + 8 * (4 + 1) - 9 + 2 + 3 * 4 - 6 * 2
@@ -58,7 +58,7 @@ void ir_test()
 
             /* return *ptr; */
 
-            return f() + 4;
+            return f(5) + 4;
         }
 
     );
@@ -111,7 +111,7 @@ void ir_test()
     log_multiline_end(&LOG_DEBUG);
 
     int retval = codegen_run(&code);
-	logd("returned:%d", retval);
+    logd("returned:%d", retval);
 }
 
 void run_from_str(const char *str)

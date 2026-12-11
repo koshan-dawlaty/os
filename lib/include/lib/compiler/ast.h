@@ -53,8 +53,6 @@ struct token
 };
 #define TOKEN_LIST_GET(l) containerof(l, struct token, list)
 
-
-
 struct ast
 {
     struct list top_statements_head;
@@ -294,7 +292,8 @@ struct ast_statement
 
 const char *ast_statement_type_str(enum ast_statement_type type);
 
-/* function argument definition */
+/* function argument definition, name is maybe too similar to ast_function_arg,
+ * which is used for a function call */
 struct ast_function_arg_def
 {
     struct ast_type *type;

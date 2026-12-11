@@ -544,6 +544,46 @@ TEST_CODEGEN(codegen_test_function2, MACRO_STR(
     }
 	), 13)
 
+TEST_CODEGEN(codegen_test_function_args1, MACRO_STR(
+	int f(int x) { return x + 3; }
+
+	int main() {
+        return f(5) + 4;
+    }
+	), 12)
+
+TEST_CODEGEN(codegen_test_function_args2, MACRO_STR(
+	int iterate(int times) {
+		int i = 0;
+		int c = 4;
+		for (i = 0; i < times; i++) {
+			c = c + i;	
+		}
+		return c;
+	}
+	int main() {
+        return iterate(5);
+    }
+	), 14)
+
+TEST_CODEGEN(codegen_test_function_args3, MACRO_STR(
+	int sub(int x, int y) {
+		return x - y;
+	}
+	int main() {
+        return sub(13, 4);
+    }
+	), 9)
+
+TEST_CODEGEN(codegen_test_function_args4, MACRO_STR(
+	int f(int x, int y, int z) {
+		return x - y + z;
+	}
+	int main() {
+        return f(10, 3, 5);
+    }
+	), 12)
+
 // clang-format on
 //
 int main()
