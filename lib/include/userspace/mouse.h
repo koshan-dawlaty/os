@@ -7,27 +7,27 @@
 
 struct mouse_buttons
 {
-    /* TODO: (maybe) it would be very nice if bitfields could be used here, but
-     * it seems like the order is not guaranteed, even for a packed struct */
-    bool left_click;
-    bool right_click;
-    bool middle_click;
+	/* TODO: (maybe) it would be very nice if bitfields could be used here, but
+	 * it seems like the order is not guaranteed, even for a packed struct */
+	bool left_click;
+	bool right_click;
+	bool middle_click;
 } __packed;
 
 #define MOUSE_BUTTONS_EMPTY(b)                                                 \
-    (!b.left_click && !b.right_click && !b.middle_click)
+	(!b.left_click && !b.right_click && !b.middle_click)
 
 struct mouse_event
 {
-    int x_change;
-    int y_change;
-    struct mouse_buttons buttons;
-    int scroll;
+	int x_change;
+	int y_change;
+	struct mouse_buttons buttons;
+	int scroll;
 
 } __packed;
 
 #define MOUSE_EVENT_EMPTY(ev)                                                  \
-    (ev.x_change == 0 && ev.y_change == 0 && MOUSE_BUTTONS_EMPTY(ev.buttons))
+	(ev.x_change == 0 && ev.y_change == 0 && MOUSE_BUTTONS_EMPTY(ev.buttons))
 void mouse_ps2_interrupt();
 
 #endif

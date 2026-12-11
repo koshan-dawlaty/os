@@ -11,12 +11,12 @@
 
 struct pagedir
 {
-    ptr_t *pgdir;
-    /* the virtual address of the page directory in the initial page directory
-     */
-    ptr_t *pgdir_virtual;
-    /* virtual address of the self referencing page table */
-    uint32_t *pagetable;
+	ptr_t *pgdir;
+	/* the virtual address of the page directory in the initial page directory
+	 */
+	ptr_t *pgdir_virtual;
+	/* virtual address of the self referencing page table */
+	uint32_t *pagetable;
 };
 
 void load_pgdir(struct pagedir *d);
@@ -38,7 +38,7 @@ void free_phys_pages(void *addr, size_t num);
  * does not set the present bit in the page
  */
 void write_pagedir(struct pagedir *pgdir, void *physaddr, void *virtualaddr,
-                   uint flags);
+				   uint flags);
 
 /*
  * writes the page tables above 0xC0000000 to the page directory
@@ -55,14 +55,14 @@ void *get_free_phys_pages(size_t amount);
  */
 static inline void *map_physaddr(void *physaddr, size_t num_pages, uint flags)
 {
-    /* FIXME: this should use the binary tree allocation api */
-    void *virtual = get_free_pages_unmmaped(num_pages, &gfp_kernel_zone);
-    for (size_t i = 0; i < num_pages; i++)
-    {
-        map_page(physaddr + i * PAGE_SIZE, virtual + i * PAGE_SIZE, flags);
-    }
+	/* FIXME: this should use the binary tree allocation api */
+	void *virtual = get_free_pages_unmmaped(num_pages, &gfp_kernel_zone);
+	for (size_t i = 0; i < num_pages; i++)
+	{
+		map_page(physaddr + i * PAGE_SIZE, virtual + i * PAGE_SIZE, flags);
+	}
 
-    return virtual;
+	return virtual;
 }
 
 /* this might only be needed for x86 */

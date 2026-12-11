@@ -15,20 +15,20 @@ int creat(const char *path, mode_t mode)
 {
 
 #ifdef __is_libk
-    /* TODO: cast discards qualifiers */
-    struct file *f = create_file((char *)path);
-    if (IS_ERR(f))
-    {
-        return -1;
-    }
-    int retval = fdlist_add(get_current_fdlist(), f);
+	/* TODO: cast discards qualifiers */
+	struct file *f = create_file((char *)path);
+	if (IS_ERR(f))
+	{
+		return -1;
+	}
+	int retval = fdlist_add(get_current_fdlist(), f);
 
-    return retval;
+	return retval;
 #else
-    return syscall_wrapper_asm(SYS_creat, (uintptr_t)path, mode, 0, 0, 0);
+	return syscall_wrapper_asm(SYS_creat, (uintptr_t)path, mode, 0, 0, 0);
 #endif
 }
 SYSCALL_DEFINE2(SYS_creat, int, const char *, path, mode_t, mode)
 {
-    return creat(path, mode);
+	return creat(path, mode);
 }

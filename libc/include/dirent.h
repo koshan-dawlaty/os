@@ -6,14 +6,14 @@
 
 typedef struct
 {
-    int fd;
-    /* TODO: put buffer here or something */
+	int fd;
+	/* TODO: put buffer here or something */
 } __attribute__((packed)) DIR;
 
 struct dirent
 {
-    char d_name[256];
-    ino_t d_ino;
+	char d_name[256];
+	ino_t d_ino;
 } __attribute__((packed));
 
 int closedir(DIR *);

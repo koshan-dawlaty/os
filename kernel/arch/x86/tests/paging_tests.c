@@ -11,14 +11,14 @@
 int test_map_page(ptr_t virtual, ptr_t physical)
 {
 
-    map_page((void *)physical, (void *)virtual, PAGING_WRITEABLE);
+	map_page((void *)physical, (void *)virtual, PAGING_WRITEABLE);
 
-    *(char *)virtual = 'a';
+	*(char *)virtual = 'a';
 
-    ptr_t physaddr = (ptr_t)get_physaddr((void *)virtual);
+	ptr_t physaddr = (ptr_t)get_physaddr((void *)virtual);
 
-    /* printf("%p\n", get_physaddr((void *)virtual)); */
-    unmap_page((void *)virtual);
+	/* printf("%p\n", get_physaddr((void *)virtual)); */
+	unmap_page((void *)virtual);
 
-    return physaddr == physical;
+	return physaddr == physical;
 }

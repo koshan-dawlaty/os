@@ -8,18 +8,18 @@
 
 int keyboard_read(struct cdev *dev, u8 *buf, size_t len)
 {
-    for (size_t i = 0; i < len; i++)
-    {
-        buf[i] = getchar();
-    }
+	for (size_t i = 0; i < len; i++)
+	{
+		buf[i] = getchar();
+	}
 
-    return len;
+	return len;
 }
 
 int keyboard_write(struct cdev *dev, u8 *buf, size_t len)
 {
-    /* cannot write to the keyboard */
-    return -EINVAL;
+	/* cannot write to the keyboard */
+	return -EINVAL;
 }
 
 /* TODO: move the full keyboard driver out of x86 and into here so these can be
@@ -30,22 +30,22 @@ extern u8 keyboard_buffer_tail;
 
 poll_flags keyboard_poll(struct cdev *dev, struct wait_queue **queue)
 {
-    /* TODO: this should be a queue in the device */
-    *queue = &keyboard_queue;
-    return keyboard_buffer_head != keyboard_buffer_tail;
+	/* TODO: this should be a queue in the device */
+	*queue = &keyboard_queue;
+	return keyboard_buffer_head != keyboard_buffer_tail;
 }
 
 struct device *keyboard_device = NULL;
 
 struct cdev_functions keyboard_cdev_functions = {
-    .read = keyboard_read, .write = keyboard_write, .poll = keyboard_poll};
+	.read = keyboard_read, .write = keyboard_write, .poll = keyboard_poll};
 
 struct device *get_keyboard()
 {
-    if (keyboard_device == NULL)
-    {
-        keyboard_device = new_cdev(NULL, keyboard_cdev_functions);
-    }
+	if (keyboard_device == NULL)
+	{
+		keyboard_device = new_cdev(NULL, keyboard_cdev_functions);
+	}
 
-    return keyboard_device;
+	return keyboard_device;
 }

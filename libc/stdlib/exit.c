@@ -14,19 +14,19 @@ void exit(int status)
 {
 #ifdef __is_libk
 	logi("process exited with code %d", status);
-    struct task *t = get_current_task();
+	struct task *t = get_current_task();
 
-    /* printf("exit addr_space:%p\n", &t->addr_space); */
-    /* addr_space_free(t->addr_space); */
-    task_remove_free(t);
+	/* printf("exit addr_space:%p\n", &t->addr_space); */
+	/* addr_space_free(t->addr_space); */
+	task_remove_free(t);
 
 #else
-    syscall_wrapper_asm(SYS_exit, status, 0, 0, 0, 0);
+	syscall_wrapper_asm(SYS_exit, status, 0, 0, 0, 0);
 #endif
 }
 
 SYSCALL_DEFINE1(SYS_exit, int, int, status)
 {
-    exit(status);
-    return 0;
+	exit(status);
+	return 0;
 }

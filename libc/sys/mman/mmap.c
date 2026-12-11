@@ -17,18 +17,18 @@
 void *mmap(void *addr, size_t len, int prot, int flags, off_t off)
 {
 #ifdef __is_libk
-    addr_space_map_current((void *)addr, (len / 4096) + 1,
-                           PAGING_USER | PAGING_WRITEABLE);
-    return addr;
+	addr_space_map_current((void *)addr, (len / 4096) + 1,
+						   PAGING_USER | PAGING_WRITEABLE);
+	return addr;
 #else
-    syscall_wrapper_asm(SYS_mmap, (uintptr_t)addr, len, prot, flags, 0);
+	syscall_wrapper_asm(SYS_mmap, (uintptr_t)addr, len, prot, flags, 0);
 
-    return addr;
+	return addr;
 #endif
 }
 
 SYSCALL_DEFINE5(SYS_mmap, ptr_t, void *, addr, size_t, len, int, prot, int,
-                flags, off_t, off)
+				flags, off_t, off)
 {
-    return (ptr_t)mmap(addr, len, prot, flags, off);
+	return (ptr_t)mmap(addr, len, prot, flags, off);
 }

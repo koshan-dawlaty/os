@@ -6,13 +6,13 @@
 int main(int argc, char **argv)
 {
 
-    if (argc <= 1)
-    {
-        printf("need more arguments\n");
-        exit(1);
-    }
+	if (argc <= 1)
+	{
+		printf("need more arguments\n");
+		exit(1);
+	}
 
-    unlink(argv[1]);
+	unlink(argv[1]);
 
-    exit(0);
+	exit(0);
 }

@@ -6,14 +6,14 @@
 
 struct keyboard
 {
-    bool shift_pressed;
-    bool control_pressed;
-    int keyboard_fd;
+	bool shift_pressed;
+	bool control_pressed;
+	int keyboard_fd;
 };
 
 struct keyboard *userspace_keyboard_alloc(const char *pathname);
 char userspace_keyboard_process_scancode(struct keyboard *keyboard,
-                                         u8 scancode);
+										 u8 scancode);
 
 #define USERSPACE_KEYBOARD_SHIFT_ON 0
 #define USERSPACE_KEYBOARD_SHIFT_OFF 1

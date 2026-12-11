@@ -7,26 +7,26 @@
 
 typedef struct
 {
-    u32 type;
-    u32 flags;
+	u32 type;
+	u32 flags;
 
-    ptr_t virtual_addr;
-    ptr_t physical_addr;
+	ptr_t virtual_addr;
+	ptr_t physical_addr;
 
-    ptr_t file_offset;
+	ptr_t file_offset;
 
-    ptr_t size_file;
-    ptr_t size_memory;
+	ptr_t size_file;
+	ptr_t size_memory;
 
-    ptr_t align;
+	ptr_t align;
 } elf_program_header;
 
 typedef struct
 {
-    int fd;
-    size_t program_headers_len;
-    ptr_t entry_point;
-    elf_program_header **program_headers;
+	int fd;
+	size_t program_headers_len;
+	ptr_t entry_point;
+	elf_program_header **program_headers;
 } elf;
 
 elf *parse_elf32(int fd);

@@ -6,10 +6,10 @@
 
 struct sleep_queue_entry
 {
-    struct task *task;
-    /* difference in number of ticks between this one and the next one  */
-    size_t ticks;
-    list2 l;
+	struct task *task;
+	/* difference in number of ticks between this one and the next one  */
+	size_t ticks;
+	list2 l;
 };
 
 /*

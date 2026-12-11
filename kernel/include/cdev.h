@@ -11,15 +11,15 @@
 struct cdev;
 struct cdev_functions
 {
-    int (*read)(struct cdev *dev, u8 *buf, size_t len);
-    int (*write)(struct cdev *dev, u8 *buf, size_t len);
-    poll_flags (*poll)(struct cdev *dev, struct wait_queue **queue);
+	int (*read)(struct cdev *dev, u8 *buf, size_t len);
+	int (*write)(struct cdev *dev, u8 *buf, size_t len);
+	poll_flags (*poll)(struct cdev *dev, struct wait_queue **queue);
 };
 
 struct cdev
 {
-    struct cdev_functions functions;
-    void *cdev_private;
+	struct cdev_functions functions;
+	void *cdev_private;
 };
 
 int cdev_read(struct cdev *dev, u8 *buf, size_t len);

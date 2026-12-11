@@ -9,27 +9,27 @@
 
 struct unix_socket
 {
-    bool is_closing;
+	bool is_closing;
 
-    union
-    {
-        struct
-        {
-            struct task *task;
-            struct wait_queue accept_queue;
-            struct array buffer;
-            struct mutex lock;
+	union
+	{
+		struct
+		{
+			struct task *task;
+			struct wait_queue accept_queue;
+			struct array buffer;
+			struct mutex lock;
 
-            int current_connection; /* TODO: this is used to tell the socket
-                                        what the new socket is after it has
-                                        woken up from accept(), but it should be
-                                        message passing or something */
-        } connection; /* used if the socket exists on the filesystem */
-    };
+			int current_connection; /* TODO: this is used to tell the socket
+										what the new socket is after it has
+										woken up from accept(), but it should be
+										message passing or something */
+		} connection; /* used if the socket exists on the filesystem */
+	};
 
-    struct array buffer;          /* buffer of things that has been sent */
-    struct wait_queue send_queue; /* queue that is waiting on send() */
-    struct wait_queue recv_queue; /* queue that is waiting on recv() */
+	struct array buffer;		  /* buffer of things that has been sent */
+	struct wait_queue send_queue; /* queue that is waiting on send() */
+	struct wait_queue recv_queue; /* queue that is waiting on recv() */
 };
 
 struct unix_socket *unix_socket_alloc();

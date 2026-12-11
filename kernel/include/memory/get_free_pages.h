@@ -17,30 +17,30 @@
 struct memory_zone
 {
 
-    void *(*get_pages)(size_t, struct memory_zone *);
-    void (*free_pages)(void *, size_t, struct memory_zone *);
+	void *(*get_pages)(size_t, struct memory_zone *);
+	void (*free_pages)(void *, size_t, struct memory_zone *);
 
-    void *zone_private;
+	void *zone_private;
 
-    struct spinlock lock;
+	struct spinlock lock;
 };
 
 #define MEMORY_ZONE_INIT(get, free, private)                                   \
-    (struct memory_zone)                                                       \
-    {                                                                          \
-        .get_pages = get, .free_pages = free, .zone_private = private,         \
-        .lock = SPINLOCK_INIT()                                                \
-    }
+	(struct memory_zone)                                                       \
+	{                                                                          \
+		.get_pages = get, .free_pages = free, .zone_private = private,         \
+		.lock = SPINLOCK_INIT()                                                \
+	}
 
 struct bitmap_memory_zone
 {
-    ptr_t virtual;
-    ptr_t physical;
+	ptr_t virtual;
+	ptr_t physical;
 
-    ptr_t size; /* the size of this zone in pages */
+	ptr_t size; /* the size of this zone in pages */
 
-    u8 *bitmap;
-    u8 pg_flags; /* paging flags to be used with this zone */
+	u8 *bitmap;
+	u8 pg_flags; /* paging flags to be used with this zone */
 };
 
 extern struct memory_zone gfp_kernel_zone;
@@ -58,7 +58,7 @@ extern bool gfp_zones_initialized;
 static inline void *get_free_pages_zone(size_t amount, struct memory_zone *zone)
 {
 
-    return zone->get_pages(amount, zone);
+	return zone->get_pages(amount, zone);
 }
 
 /*
@@ -67,37 +67,37 @@ static inline void *get_free_pages_zone(size_t amount, struct memory_zone *zone)
  * @zone the zone that the pages came from
  */
 static inline void free_pages_zone(void *addr, size_t amount,
-                                   struct memory_zone *zone)
+								   struct memory_zone *zone)
 {
-    zone->free_pages(addr, amount, zone);
+	zone->free_pages(addr, amount, zone);
 }
 
 void *get_free_pages_bitmap(size_t amount, struct memory_zone *zone);
 void free_pages_bitmap(void *addr, size_t amount, struct memory_zone *zone);
 
 #define BITMAP_TO_GFP_ZONE(zone)                                               \
-    MEMORY_ZONE_INIT(get_free_pages_bitmap, free_pages_bitmap, zone)
+	MEMORY_ZONE_INIT(get_free_pages_bitmap, free_pages_bitmap, zone)
 
 inline struct memory_zone bitmap_to_gfp_zone(struct bitmap_memory_zone *zone)
 {
-    return (struct memory_zone){.zone_private = (void *)zone,
-                                .get_pages = get_free_pages_bitmap,
-                                .free_pages = free_pages_bitmap};
+	return (struct memory_zone){.zone_private = (void *)zone,
+								.get_pages = get_free_pages_bitmap,
+								.free_pages = free_pages_bitmap};
 }
 
 struct tree_memory_zone
 {
-    struct bintree_head head;
-    void *base;
-    size_t offset; /* offset, in pages from base */
+	struct bintree_head head;
+	void *base;
+	size_t offset; /* offset, in pages from base */
 };
 void *get_free_pages_tree(size_t amount, struct memory_zone *z);
 void free_pages_tree(void *addr, size_t amount, struct memory_zone *z);
 
 #define TREE_ZONE_TO_GFP_ZONE(zone)                                            \
-    (struct memory_zone){.zone_private = (void *)zone,                         \
-                         .get_pages = get_free_pages_tree,                     \
-                         .free_pages = free_pages_tree};
+	(struct memory_zone){.zone_private = (void *)zone,                         \
+						 .get_pages = get_free_pages_tree,                     \
+						 .free_pages = free_pages_tree};
 
 /*
  * initalizes all of the zones that dont use a bitmap in the kernel binary
@@ -111,22 +111,22 @@ void *get_free_pages_unmmaped(size_t amount, struct memory_zone *zone);
 
 static inline void *get_free_pages(size_t amount)
 {
-    return get_free_pages_zone(amount, &gfp_kernel_zone);
+	return get_free_pages_zone(amount, &gfp_kernel_zone);
 }
 
 static inline void free_pages(void *addr, size_t amount)
 {
-    free_pages_zone(addr, amount, &gfp_kernel_zone);
+	free_pages_zone(addr, amount, &gfp_kernel_zone);
 }
 
 static inline void *get_free_pages_user(size_t amount)
 {
-    return get_free_pages_zone(amount, &gfp_user_zone);
+	return get_free_pages_zone(amount, &gfp_user_zone);
 }
 
 static inline void free_pages_user(void *addr, size_t amount)
 {
-    free_pages_zone(addr, amount, &gfp_user_zone);
+	free_pages_zone(addr, amount, &gfp_user_zone);
 }
 
 #endif

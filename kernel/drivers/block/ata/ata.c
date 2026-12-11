@@ -6,6 +6,6 @@
 
 void init_ata()
 {
-    IRQ_clear_mask(14);
-    IRQ_clear_mask(15);
+	IRQ_clear_mask(14);
+	IRQ_clear_mask(15);
 }

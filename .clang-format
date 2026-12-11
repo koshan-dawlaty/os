@@ -5,6 +5,8 @@ AllowShortBlocksOnASingleLine: false
 AllowShortFunctionsOnASingleLine: false
 AllowShortIfStatementsOnASingleLine: false
 BreakBeforeBraces: Allman
+UseTab: Always
+TabWidth: 4
 
 
 

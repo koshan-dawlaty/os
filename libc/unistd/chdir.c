@@ -14,32 +14,32 @@
 int chdir(const char *path)
 {
 #ifdef __is_libk
-    struct task *current_task = get_current_task();
-    struct dentry *dir = lookup_path(path, PATHNAME_LOOKUP_FIND);
-    /* printf("new dir is:%p\n", dir); */
+	struct task *current_task = get_current_task();
+	struct dentry *dir = lookup_path(path, PATHNAME_LOOKUP_FIND);
+	/* printf("new dir is:%p\n", dir); */
 
-    if (IS_ERR(dir))
-    {
-        return GET_ERR(dir);
-    }
+	if (IS_ERR(dir))
+	{
+		return GET_ERR(dir);
+	}
 
-    if (dir->type != DENTRY_DIR && dir->type != DENTRY_MOUNT_POINT)
-    {
-        return -ENOTDIR;
-    }
-    /* logd("new dir:%s", dir->name); */
+	if (dir->type != DENTRY_DIR && dir->type != DENTRY_MOUNT_POINT)
+	{
+		return -ENOTDIR;
+	}
+	/* logd("new dir:%s", dir->name); */
 
-    /* printf("%s\n", dir->name); */
+	/* printf("%s\n", dir->name); */
 
-    current_task->working_dir = dir;
+	current_task->working_dir = dir;
 #else
-    return syscall_wrapper_asm(SYS_chdir, (uintptr_t)path, 0, 0, 0, 0);
+	return syscall_wrapper_asm(SYS_chdir, (uintptr_t)path, 0, 0, 0, 0);
 #endif
 
-    return 0;
+	return 0;
 }
 
 SYSCALL_DEFINE1(SYS_chdir, int, const char *, path)
 {
-    return chdir(path);
+	return chdir(path);
 }

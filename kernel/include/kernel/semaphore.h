@@ -6,9 +6,9 @@
 
 typedef struct semaphore
 {
-    int value;
+	int value;
 
-    struct task_queue queue;
+	struct task_queue queue;
 } semaphore;
 
 struct semaphore *new_semaphore(int max_value);

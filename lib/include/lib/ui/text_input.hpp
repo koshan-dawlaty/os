@@ -13,17 +13,17 @@
 class TextInputElement : public Element
 {
   public:
-    TextInputElement(const char *str, struct PSF_font *font);
-    ~TextInputElement();
-    function<void(TextInputElement *, char *str)> on_submit;
+	TextInputElement(const char *str, struct PSF_font *font);
+	~TextInputElement();
+	function<void(TextInputElement *, char *str)> on_submit;
 
-    void on_key(char c) override;
-    void render() override;
-    void set_on_submit(function<void(TextInputElement *, char *str)> func);
+	void on_key(char c) override;
+	void render() override;
+	void set_on_submit(function<void(TextInputElement *, char *str)> func);
 
   private:
-    char *str;
-    struct PSF_font *font;
+	char *str;
+	struct PSF_font *font;
 };
 
 #endif

@@ -3,7 +3,7 @@
 
 static inline void invlpg(void *addr)
 {
-    asm volatile("invlpg (%0)" : : "b"(addr) : "memory");
+	asm volatile("invlpg (%0)" : : "b"(addr) : "memory");
 }
 
 #endif

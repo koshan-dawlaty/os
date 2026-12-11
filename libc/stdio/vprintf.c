@@ -12,23 +12,23 @@
 /*
 double pow(double x, double y)
 {
-    int i = 0;
-    while (i < y)
-    {
-        x *= x;
-        i++;
-    }
+	int i = 0;
+	while (i < y)
+	{
+		x *= x;
+		i++;
+	}
 
-    return x;
+	return x;
 } */
 
 int vprintf(const char *format, va_list list)
 {
-    char *str = vrprintf(format, list);
-    puts(str);
-    /* free(str); */
+	char *str = vrprintf(format, list);
+	puts(str);
+	/* free(str); */
 
-    /* TODO: make return value standard compliant */
+	/* TODO: make return value standard compliant */
 
-    return -EINVAL;
+	return -EINVAL;
 }

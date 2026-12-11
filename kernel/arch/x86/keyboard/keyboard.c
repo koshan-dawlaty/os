@@ -27,141 +27,141 @@ WAIT_QUEUE_DEFINE(keyboard_queue);
 
 void push_keyboard_buffer(char c)
 {
-    /* printf("keyboard isr\n"); */
+	/* printf("keyboard isr\n"); */
 
-    mutex_lock(&keyboard_mutex);
-    uint8_t next_head = (keyboard_buffer_head + 1) % KEYBOARD_BUFFER_SIZE;
+	mutex_lock(&keyboard_mutex);
+	uint8_t next_head = (keyboard_buffer_head + 1) % KEYBOARD_BUFFER_SIZE;
 
-    if (next_head != keyboard_buffer_tail)
-    {
-        keyboard_buffer[keyboard_buffer_head] = c;
-        keyboard_buffer_head = next_head;
-    }
-    else
-    {
-        PANIC("keyboard buffer overflow!\n");
-    }
-    mutex_unlock(&keyboard_mutex);
+	if (next_head != keyboard_buffer_tail)
+	{
+		keyboard_buffer[keyboard_buffer_head] = c;
+		keyboard_buffer_head = next_head;
+	}
+	else
+	{
+		PANIC("keyboard buffer overflow!\n");
+	}
+	mutex_unlock(&keyboard_mutex);
 }
 
 char pop_keyboard_buffer()
 {
-    mutex_lock(&keyboard_mutex);
-    if (keyboard_buffer_head == keyboard_buffer_tail)
-    {
-        mutex_unlock(&keyboard_mutex);
-        return 0; // empty
-    }
-    char c = keyboard_buffer[keyboard_buffer_tail];
-    keyboard_buffer_tail = (keyboard_buffer_tail + 1) % KEYBOARD_BUFFER_SIZE;
-    mutex_unlock(&keyboard_mutex);
-    return c;
+	mutex_lock(&keyboard_mutex);
+	if (keyboard_buffer_head == keyboard_buffer_tail)
+	{
+		mutex_unlock(&keyboard_mutex);
+		return 0; // empty
+	}
+	char c = keyboard_buffer[keyboard_buffer_tail];
+	keyboard_buffer_tail = (keyboard_buffer_tail + 1) % KEYBOARD_BUFFER_SIZE;
+	mutex_unlock(&keyboard_mutex);
+	return c;
 }
 
 char keyboard_getchar()
 {
 
-    mutex_lock(&keyboard_mutex);
-    if (keyboard_buffer_head == keyboard_buffer_tail)
-    {
-        mutex_unlock(&keyboard_mutex);
-        wait_queue_wait(&keyboard_queue);
-        mutex_lock(&keyboard_mutex);
-    }
+	mutex_lock(&keyboard_mutex);
+	if (keyboard_buffer_head == keyboard_buffer_tail)
+	{
+		mutex_unlock(&keyboard_mutex);
+		wait_queue_wait(&keyboard_queue);
+		mutex_lock(&keyboard_mutex);
+	}
 
-    char c = keyboard_buffer[keyboard_buffer_tail];
-    keyboard_buffer_tail = (keyboard_buffer_tail + 1) % KEYBOARD_BUFFER_SIZE;
+	char c = keyboard_buffer[keyboard_buffer_tail];
+	keyboard_buffer_tail = (keyboard_buffer_tail + 1) % KEYBOARD_BUFFER_SIZE;
 
-    mutex_unlock(&keyboard_mutex);
+	mutex_unlock(&keyboard_mutex);
 
-    return c;
+	return c;
 }
 
 void keyboard_isr_enable()
 {
-    IRQ_clear_mask(1);
+	IRQ_clear_mask(1);
 }
 void keyboard_isr_disable()
 {
-    IRQ_set_mask(1);
+	IRQ_set_mask(1);
 }
 bool is_shift_pressed = false;
 
 void keyboard_ps2_interrupt()
 {
 
-    u8 scancode = inb(0x60);
+	u8 scancode = inb(0x60);
 
-    push_keyboard_buffer(scancode);
+	push_keyboard_buffer(scancode);
 
-    if (!WAIT_QUEUE_EMPTY(keyboard_queue))
-    {
-        wait_queue_done(&keyboard_queue);
-    }
+	if (!WAIT_QUEUE_EMPTY(keyboard_queue))
+	{
+		wait_queue_done(&keyboard_queue);
+	}
 }
 
 // this will not work with 0xEE (echo) as it sends 0xEE instead of acknowledged
 void keyboard_send_command(uint8_t val)
 {
-    outb(KEYBOARD_PORT_DATA, val);
+	outb(KEYBOARD_PORT_DATA, val);
 
-    /* printf("%x\n", inb(0x60)); */
-    uint8_t result;
-    do
-    {
-        result = inb(KEYBOARD_PORT_DATA);
-        /* printf("%x\n", result); */
-    } while (result != KEYBOARD_ACKNOWLEDGED);
+	/* printf("%x\n", inb(0x60)); */
+	uint8_t result;
+	do
+	{
+		result = inb(KEYBOARD_PORT_DATA);
+		/* printf("%x\n", result); */
+	} while (result != KEYBOARD_ACKNOWLEDGED);
 }
 
 void keyboard_reset()
 {
-    keyboard_isr_disable();
+	keyboard_isr_disable();
 
-    keyboard_send_command(0xFF);
+	keyboard_send_command(0xFF);
 
-    uint8_t result = inb(KEYBOARD_PORT_DATA);
-    switch (result)
-    {
-    case 0xAA:
-        break;
-    case 0xFC:
-    case 0xFD:
-        printf("keyboard self test failed\n");
-        break;
-    default:
-        printf("keyboard self test sent invalid byte: %x\n", result);
-    }
-    keyboard_isr_enable();
+	uint8_t result = inb(KEYBOARD_PORT_DATA);
+	switch (result)
+	{
+	case 0xAA:
+		break;
+	case 0xFC:
+	case 0xFD:
+		printf("keyboard self test failed\n");
+		break;
+	default:
+		printf("keyboard self test sent invalid byte: %x\n", result);
+	}
+	keyboard_isr_enable();
 }
 
 void keyboard_set_default()
 {
-    keyboard_send_command(0xF6);
+	keyboard_send_command(0xF6);
 }
 
 void keyboard_set_typematic(uint8_t rate, uint8_t delay)
 {
-    uint8_t data_byte = (rate & 0xFF) | ((delay >> 4) & 0xFF);
-    keyboard_send_command(0xF3);
-    outb(KEYBOARD_PORT_DATA, data_byte);
+	uint8_t data_byte = (rate & 0xFF) | ((delay >> 4) & 0xFF);
+	keyboard_send_command(0xF3);
+	outb(KEYBOARD_PORT_DATA, data_byte);
 }
 
 void keyboard_set_led(uint8_t led)
 {
-    keyboard_send_command(0xED);
-    outb(KEYBOARD_PORT_DATA, led);
+	keyboard_send_command(0xED);
+	outb(KEYBOARD_PORT_DATA, led);
 }
 
 void keyboard_init()
 {
 
-    keyboard_reset();
-    keyboard_set_default();
-    keyboard_set_typematic(0, 0);
-    keyboard_set_led(KEYBOARD_LED_CAPS_LOCK);
+	keyboard_reset();
+	keyboard_set_default();
+	keyboard_set_typematic(0, 0);
+	keyboard_set_led(KEYBOARD_LED_CAPS_LOCK);
 
-    /*
+	/*
 for (size_t i = 0; i < 10; i++)
 {
 push_keyboard_buffer('a');
@@ -176,5 +176,5 @@ push_keyboard_buffer('f');
 
 bool is_key_available()
 {
-    return keyboard_buffer_head != keyboard_buffer_tail;
+	return keyboard_buffer_head != keyboard_buffer_tail;
 }

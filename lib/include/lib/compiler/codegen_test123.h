@@ -6,8 +6,7 @@
  * x86-64 stuff should be factored out */
 #include "codegen.h"
 
-
 void test123_generate_ir(struct bytecode_array *code,
-                         struct ir_program *program);
+						 struct ir_program *program);
 
 #endif

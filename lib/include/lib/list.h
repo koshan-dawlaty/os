@@ -10,7 +10,7 @@
  */
 typedef struct list1_old
 {
-    struct list1_old *next;
+	struct list1_old *next;
 } list1_old;
 
 list1_old new_list1_old();
@@ -24,33 +24,33 @@ list1_old *list1_old_pop(list1_old **head);
 void list1_old_push(struct list1_old *new, struct list1_old **head);
 
 #define LIST1_OLD_INIT(...)                                                    \
-    (list1_old)                                                                \
-    {                                                                          \
-        .next = NULL                                                           \
-    }
+	(list1_old)                                                                \
+	{                                                                          \
+		.next = NULL                                                           \
+	}
 #define LIST_ENTRY(ptr, type, member) containerof(ptr, type, member)
 #define list1_old_for_each(pos, head)                                          \
-    for (pos = head; pos != NULL; pos = pos->next)
+	for (pos = head; pos != NULL; pos = pos->next)
 
 /*
  * doubly linked list
  */
 typedef struct list2
 {
-    struct list2 *prev, *next;
+	struct list2 *prev, *next;
 } list2;
 
 #define LIST2_INIT(...)                                                        \
-    (list2)                                                                    \
-    {                                                                          \
-        .prev = NULL, .next = NULL                                             \
-    }
+	(list2)                                                                    \
+	{                                                                          \
+		.prev = NULL, .next = NULL                                             \
+	}
 
 #define LIST2_EMPTY(head)                                                      \
-    (list2)                                                                    \
-    {                                                                          \
-        .prev = head, .next = head                                             \
-    }
+	(list2)                                                                    \
+	{                                                                          \
+		.prev = head, .next = head                                             \
+	}
 
 #define list2_for_each(pos, head) for (pos = head; pos != NULL; pos = pos->next)
 
@@ -67,18 +67,18 @@ struct list2 *list2_pop(struct list2 **head);
 
 struct list
 {
-    struct list *prev, *next;
+	struct list *prev, *next;
 };
 
 #define LIST_IS_EMPTY(head) (head.next == &head)
 #define LIST_HEAD_INIT(name) ((struct list){.prev = name, .next = name})
 #define LIST_INIT_HEAD(name)                                                   \
-    struct list name;                                                          \
-    name = LIST_HEAD_INIT(&name);
+	struct list name;                                                          \
+	name = LIST_HEAD_INIT(&name);
 
 static inline void list_init_head(struct list *head)
 {
-    *head = LIST_HEAD_INIT(head);
+	*head = LIST_HEAD_INIT(head);
 }
 
 #define LIST_DEFINE_HEAD(name) struct list name = LIST_HEAD_INIT(&name);
@@ -94,9 +94,9 @@ void list_add_after(struct list *new, struct list *other);
 void list_add_before(struct list *new, struct list *other);
 
 #define list_for_each(pos, head)                                               \
-    for (pos = (head)->next; pos != (head); pos = pos->next)
+	for (pos = (head)->next; pos != (head); pos = pos->next)
 #define list_for_each_safe(pos, prev, head)                                    \
-    for (pos = (head)->next, prev = (head)->next; prev->next != (head);        \
-         pos = prev->next, prev = prev->next)
+	for (pos = (head)->next, prev = (head)->next; prev->next != (head);        \
+		 pos = prev->next, prev = prev->next)
 
 #endif

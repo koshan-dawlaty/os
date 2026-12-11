@@ -17,9 +17,9 @@
 
 struct window
 {
-    size_t x;
-    size_t y;
-    struct framebuffer fb;
+	size_t x;
+	size_t y;
+	struct framebuffer fb;
 };
 
 #define WIN_X(win) (win->x)
@@ -28,34 +28,34 @@ struct window
 #define WIN_H(win) (win->fb.height)
 
 #define WIN_RECT(win)                                                          \
-    (RECT_INIT(WIN_X(win), WIN_Y(win), WIN_W(win), WIN_H(win)))
+	(RECT_INIT(WIN_X(win), WIN_Y(win), WIN_W(win), WIN_H(win)))
 
 struct client_window
 {
-    size_t w;
-    size_t h;
+	size_t w;
+	size_t h;
 
-    void *buffer;
+	void *buffer;
 };
 
 struct wm_client
 {
 #ifndef CONFIG_HOST_SDL
-    int socket;
-    int key_socket;
-    int mem_id;
-    bool is_alive;
-    struct framebuffer fb;
+	int socket;
+	int key_socket;
+	int mem_id;
+	bool is_alive;
+	struct framebuffer fb;
 #else
-    int socket;
-    int key_socket;
-    int mem_id;
-    bool is_alive;
-    struct framebuffer fb;
-    /* SDL_Surface *surface; */
-    /* SDL_Renderer *renderer; */
-    /* SDL_Texture *texture; */
-    /* SDL_Window *win; */
+	int socket;
+	int key_socket;
+	int mem_id;
+	bool is_alive;
+	struct framebuffer fb;
+	/* SDL_Surface *surface; */
+	/* SDL_Renderer *renderer; */
+	/* SDL_Texture *texture; */
+	/* SDL_Window *win; */
 #endif
 };
 
@@ -67,58 +67,58 @@ typedef u8 wm_message_type_t;
 
 struct wm_message_header
 {
-    wm_message_type_t type;
-    size_t len;
+	wm_message_type_t type;
+	size_t len;
 } __packed;
 
 #define WM_MESSAGE_KEY_HEADER                                                  \
-    ((struct wm_message_header){.type = WM_MESSAGE_KEY, .len = 1})
+	((struct wm_message_header){.type = WM_MESSAGE_KEY, .len = 1})
 
 #define WM_MESSAGE_MOUSE_HEADER                                                \
-    ((struct wm_message_header){.type = WM_MESSAGE_MOUSE,                      \
-                                .len = sizeof(struct mouse_event)})
+	((struct wm_message_header){.type = WM_MESSAGE_MOUSE,                      \
+								.len = sizeof(struct mouse_event)})
 
 struct wm_message_resize
 {
-    size_t new_w, new_h;
+	size_t new_w, new_h;
 } __packed;
 #define WM_MESSAGE_RESIZE_HEADER                                               \
-    ((struct wm_message_header){.type = WM_MESSAGE_RESIZE,                     \
-                                .len = sizeof(struct wm_message_resize)})
+	((struct wm_message_header){.type = WM_MESSAGE_RESIZE,                     \
+								.len = sizeof(struct wm_message_resize)})
 
 struct wm_message
 {
-    struct wm_message_header header;
-    void *message_data;
+	struct wm_message_header header;
+	void *message_data;
 } __packed;
 
 #define WM_CLIENT_WIDTH(client) (client.fb.width)
 #define WM_CLIENT_HEIGHT(client) (client.fb.height)
 
 static inline void client_draw_pixel(struct wm_client client, size_t x,
-                                     size_t y, uint32_t color)
+									 size_t y, uint32_t color)
 {
-    framebuffer_put_pixel(&client.fb, color, x, y);
+	framebuffer_put_pixel(&client.fb, color, x, y);
 }
 
 static inline void client_draw_rect(struct wm_client client, size_t x, size_t y,
-                                    size_t width, size_t height, u32 color)
+									size_t width, size_t height, u32 color)
 {
-    framebuffer_draw_rect(&client.fb, x, y, width, height, color);
+	framebuffer_draw_rect(&client.fb, x, y, width, height, color);
 }
 
 struct wm_inital
 {
-    size_t height;
-    size_t width;
-    /* TODO: stupid, use good nonblocking socket implementation */
-    bool is_nonblock;
-    bool auto_foucs;
+	size_t height;
+	size_t width;
+	/* TODO: stupid, use good nonblocking socket implementation */
+	bool is_nonblock;
+	bool auto_foucs;
 } __packed;
 
 struct wm_second
 {
-    int mem_id;
+	int mem_id;
 } __packed;
 
 /* TODO: some way of making these increment automatically? */
@@ -131,18 +131,18 @@ typedef int wm_res_code;
 
 struct wm_client_message
 {
-    wm_res_code code;
+	wm_res_code code;
 } __packed;
 
 void framebuffer_pixel_write(struct framebuffer *f, uint8_t *pixel, int color);
 void framebuffer_draw_rect(struct framebuffer *f, size_t x, size_t y,
-                           size_t width, size_t height, int color);
+						   size_t width, size_t height, int color);
 
 void client_draw_char(struct wm_client client, struct PSF_font *font, char c,
-                      size_t x, size_t y);
+					  size_t x, size_t y);
 
 void client_draw_string(struct wm_client client, struct PSF_font *font,
-                        const char *str, size_t x, size_t y);
+						const char *str, size_t x, size_t y);
 
 void wm_render(struct wm_client client);
 void wm_render_partial(struct wm_client client, struct rect rect);

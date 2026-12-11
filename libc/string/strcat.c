@@ -3,7 +3,7 @@
 
 char *strcat(char *restrict dest, const char *restrict src)
 {
-    memcpy(dest + strlen(dest), src, strlen(src) + 1);
+	memcpy(dest + strlen(dest), src, strlen(src) + 1);
 
-    return dest;
+	return dest;
 }

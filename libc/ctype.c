@@ -13,24 +13,24 @@ static unsigned short *ctype_ptr = ctype_table + 128;
 
 const short unsigned int **__ctype_b_loc(void)
 {
-    return (const short unsigned int **)(&ctype_ptr);
+	return (const short unsigned int **)(&ctype_ptr);
 }
 
 void init_ctype(void)
 {
-    for (int i = 0; i < 384; i++)
-        ctype_table[i] = 0;
+	for (int i = 0; i < 384; i++)
+		ctype_table[i] = 0;
 
-    for (int c = 'A'; c <= 'Z'; c++)
-        ctype_ptr[c] |= _ISupper;
+	for (int c = 'A'; c <= 'Z'; c++)
+		ctype_ptr[c] |= _ISupper;
 
-    for (int c = 'a'; c <= 'z'; c++)
-        ctype_ptr[c] |= _ISlower;
+	for (int c = 'a'; c <= 'z'; c++)
+		ctype_ptr[c] |= _ISlower;
 
-    for (int c = '0'; c <= '9'; c++)
-        ctype_ptr[c] |= _ISdigit;
+	for (int c = '0'; c <= '9'; c++)
+		ctype_ptr[c] |= _ISdigit;
 
-    ctype_ptr[' '] |= _ISspace;
-    ctype_ptr['\t'] |= _ISspace;
-    ctype_ptr['\n'] |= _ISspace;
+	ctype_ptr[' '] |= _ISspace;
+	ctype_ptr['\t'] |= _ISspace;
+	ctype_ptr['\n'] |= _ISspace;
 }

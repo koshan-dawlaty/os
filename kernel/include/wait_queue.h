@@ -8,19 +8,19 @@
 
 struct wait_queue
 {
-    struct task_queue queue; /* TODO: if this struct only has one member it
-                                could be typedef instead */
+	struct task_queue queue; /* TODO: if this struct only has one member it
+								could be typedef instead */
 };
 
 #define WAIT_QUEUE_INIT(name)                                                  \
-    ((struct wait_queue){.queue = TASK_QUEUE_INIT((name).queue)})
+	((struct wait_queue){.queue = TASK_QUEUE_INIT((name).queue)})
 
 /* TODO: the name maybe shouldnt be as close to the macro above this,
  * WAIT_QUEUE_INIT(), but theres maybe not a better name that still has the
  * typename_functioname naming scheme */
 static inline void wait_queue_init(struct wait_queue *queue)
 {
-    *queue = WAIT_QUEUE_INIT(*queue);
+	*queue = WAIT_QUEUE_INIT(*queue);
 }
 
 #define WAIT_QUEUE_DEFINE(name) struct wait_queue name = WAIT_QUEUE_INIT(name)
@@ -40,10 +40,10 @@ void wait_queue_done(struct wait_queue *);
 
 static inline void wait_queue_wake_all(struct wait_queue *queue)
 {
-    while (!WAIT_QUEUE_EMPTY(*queue))
-    {
-        wait_queue_done(queue);
-    }
+	while (!WAIT_QUEUE_EMPTY(*queue))
+	{
+		wait_queue_done(queue);
+	}
 }
 
 #endif

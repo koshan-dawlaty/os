@@ -1,19 +1,19 @@
-#include <sys/types.h>
 #include <string.h>
+#include <sys/types.h>
 
 void *memset(void *dest, int c, size_t n)
 {
-    u8 *ptr = (u8 *)dest;
+	u8 *ptr = (u8 *)dest;
 
-    for (size_t i = 0; i < n; i++)
-    {
-        ptr[i] = (u8)c;
-    }
+	for (size_t i = 0; i < n; i++)
+	{
+		ptr[i] = (u8)c;
+	}
 
-    return ptr;
+	return ptr;
 }
 
 void bzero(void *s, size_t n)
 {
-    memset(s, 0, n);
+	memset(s, 0, n);
 }

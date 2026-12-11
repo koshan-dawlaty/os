@@ -34,35 +34,35 @@ volatile uint64_t pit_time = 0;
 
 void init_pit()
 {
-    int divisor = PIT_REAL_FREQUENCY / PIT_FREQUENCY;
-    outb(PIT_COMMAND, 0x36);
-    outb(PIT_CHANNEL0, divisor & 0xFF);
-    outb(PIT_CHANNEL0, divisor >> 8);
+	int divisor = PIT_REAL_FREQUENCY / PIT_FREQUENCY;
+	outb(PIT_COMMAND, 0x36);
+	outb(PIT_CHANNEL0, divisor & 0xFF);
+	outb(PIT_CHANNEL0, divisor >> 8);
 
-    /* outb(PIT_CHANNEL0, 0); */
+	/* outb(PIT_CHANNEL0, 0); */
 }
 
 INT_HANDLER(pit_handler, {
-    timer_events_update();
-    pit_time++;
-    if (likely(is_scheduler_enabled()))
-    {
-        if (pit_time % 1 == 0)
-        {
-            schedule_impl();
-            PIC_sendEOI(0);
-        }
-    }
+	timer_events_update();
+	pit_time++;
+	if (likely(is_scheduler_enabled()))
+	{
+		if (pit_time % 1 == 0)
+		{
+			schedule_impl();
+			PIC_sendEOI(0);
+		}
+	}
 
-    PIC_sendEOI(0);
+	PIC_sendEOI(0);
 });
 
 uint64_t get_seconds()
 {
-    return pit_time / PIT_FREQUENCY;
+	return pit_time / PIT_FREQUENCY;
 }
 
 uint64_t get_pit_time()
 {
-    return pit_time;
+	return pit_time;
 }

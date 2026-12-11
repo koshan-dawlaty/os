@@ -21,51 +21,51 @@ extern void display_queue();
 
 void mutex_lock(struct mutex *m)
 {
-    preempt_disable();
+	preempt_disable();
 
-    if (!m->locked)
-    {
-        m->locked = true;
-    }
-    else
-    {
-        logd("removing task");
-        /* printf("lock 2, %p\", get_current_task()); */
-        struct task *current = get_current_task();
+	if (!m->locked)
+	{
+		m->locked = true;
+	}
+	else
+	{
+		logd("removing task");
+		/* printf("lock 2, %p\", get_current_task()); */
+		struct task *current = get_current_task();
 
-        /* save_registers(&current->regs); */
-        remove_task_add_queue(current, &m->queue);
-    }
+		/* save_registers(&current->regs); */
+		remove_task_add_queue(current, &m->queue);
+	}
 
-    preempt_enable();
+	preempt_enable();
 }
 
 void mutex_unlock(struct mutex *m)
 {
-    irq_state_t state = irq_save_disable();
-    if (!m->locked)
-    {
-        panic("mutex unlock may have been called twice on the same mutex!");
-    }
+	irq_state_t state = irq_save_disable();
+	if (!m->locked)
+	{
+		panic("mutex unlock may have been called twice on the same mutex!");
+	}
 
-    if (LIST_IS_EMPTY(m->queue.head))
-    {
-        /* printf("unlock 1, %p\n", get_current_task()); */
-        m->locked = false;
-    }
-    else
-    {
-        logd("adding task");
-        /* panic("unlock"); */
-        /* printf("unlock 2, %p\n", get_current_task()); */
-        struct task *temp = task_queue_pop(&m->queue);
-        ASSERT(temp != NULL, "mutex contended when task queue emtpy");
+	if (LIST_IS_EMPTY(m->queue.head))
+	{
+		/* printf("unlock 1, %p\n", get_current_task()); */
+		m->locked = false;
+	}
+	else
+	{
+		logd("adding task");
+		/* panic("unlock"); */
+		/* printf("unlock 2, %p\n", get_current_task()); */
+		struct task *temp = task_queue_pop(&m->queue);
+		ASSERT(temp != NULL, "mutex contended when task queue emtpy");
 
-        add_task(temp);
-        schedule();
-    }
+		add_task(temp);
+		schedule();
+	}
 
-    irq_restore(state);
+	irq_restore(state);
 }
 
 /*
@@ -76,30 +76,30 @@ struct array user_mutex_array = ARRAY_INIT();
 
 SYSCALL_DEFINE0(SYS_mutex_create, int)
 {
-    struct mutex *element = malloc(sizeof(struct mutex));
+	struct mutex *element = malloc(sizeof(struct mutex));
 
-    mutex_init(element);
+	mutex_init(element);
 
-    size_t index =
-        array_add(&user_mutex_array, &element, sizeof(struct mutex *));
-    return index;
+	size_t index =
+		array_add(&user_mutex_array, &element, sizeof(struct mutex *));
+	return index;
 }
 
 SYSCALL_DEFINE1(SYS_mutex_lock, int, int, id)
 {
-    struct mutex *mutex = *(struct mutex **)array_get(&user_mutex_array, id,
-                                                      sizeof(struct mutex *));
+	struct mutex *mutex = *(struct mutex **)array_get(&user_mutex_array, id,
+													  sizeof(struct mutex *));
 
-    mutex_lock(mutex);
+	mutex_lock(mutex);
 
-    return 0;
+	return 0;
 }
 
 SYSCALL_DEFINE1(SYS_mutex_unlock, int, int, id)
 {
-    struct mutex *mutex = *(struct mutex **)array_get(&user_mutex_array, id,
-                                                      sizeof(struct mutex *));
-    mutex_unlock(mutex);
+	struct mutex *mutex = *(struct mutex **)array_get(&user_mutex_array, id,
+													  sizeof(struct mutex *));
+	mutex_unlock(mutex);
 
-    return 0;
+	return 0;
 }

@@ -14,38 +14,38 @@
 int main(int argc, char **argv)
 {
 
-    /* sleep(400); */
-    logd("imgview");
+	/* sleep(400); */
+	logd("imgview");
 
-    if (argc < 2)
-    {
-        loge("no image file\n");
-        exit(1);
-    }
-    const char *path = argv[1];
+	if (argc < 2)
+	{
+		loge("no image file\n");
+		exit(1);
+	}
+	const char *path = argv[1];
 
-    struct image img;
-    image_parse(path, &img);
+	struct image img;
+	image_parse(path, &img);
 
-    if (img.data == NULL)
-    {
-        PANIC("invalid image %s\n", path);
-    }
+	if (img.data == NULL)
+	{
+		PANIC("invalid image %s\n", path);
+	}
 
-    struct wm_client client = wm_client_connect(img.header.h, img.header.w);
+	struct wm_client client = wm_client_connect(img.header.h, img.header.w);
 
-    framebuffer_draw_img(&client.fb, 0, 0, img);
+	framebuffer_draw_img(&client.fb, 0, 0, img);
 
-    wm_render(client);
+	wm_render(client);
 
-    while (1)
-    {
-        struct wm_message message;
-        wm_get_message(&client, &message);
-        /* wm_render(client); */
-    }
+	while (1)
+	{
+		struct wm_message message;
+		wm_get_message(&client, &message);
+		/* wm_render(client); */
+	}
 
-    close(client.socket);
+	close(client.socket);
 
-    exit(0);
+	exit(0);
 }

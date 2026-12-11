@@ -16,7 +16,7 @@
 
 bool user_addr_is_valid(const void *addr, size_t len)
 {
-    return (addr + len) < (void *)USERADDR_END;
+	return (addr + len) < (void *)USERADDR_END;
 }
 
 /* TODO: should return number of bytes that couldnt be copied */
@@ -26,50 +26,50 @@ bool user_addr_is_valid(const void *addr, size_t len)
 size_t copy_to_user(void *user, const void *kernel, size_t n)
 {
 
-    if (!user_addr_is_valid(user, n))
-    {
-        return 1;
-    }
-    user_addr_check_start();
-    memcpy(user, kernel, n);
-    user_addr_check_end();
-    return 0;
+	if (!user_addr_is_valid(user, n))
+	{
+		return 1;
+	}
+	user_addr_check_start();
+	memcpy(user, kernel, n);
+	user_addr_check_end();
+	return 0;
 }
 
 size_t copy_from_user(void *kernel, const void *user, size_t n)
 {
-    if (!user_addr_is_valid(user, n))
-    {
-        return 1;
-    }
-    user_addr_check_start();
-    memcpy(kernel, user, n);
-    user_addr_check_end();
-    return 0;
+	if (!user_addr_is_valid(user, n))
+	{
+		return 1;
+	}
+	user_addr_check_start();
+	memcpy(kernel, user, n);
+	user_addr_check_end();
+	return 0;
 }
 
 int strncpy_from_user(char *kernel, const char *user, size_t n)
 {
 
-    /* we need to read at least the null terminator */
-    if (!user_addr_is_valid((void *)user, 1))
-    {
-        return -EFAULT;
-    }
+	/* we need to read at least the null terminator */
+	if (!user_addr_is_valid((void *)user, 1))
+	{
+		return -EFAULT;
+	}
 
-    size_t i;
-    for (i = 0; i < (n - 1) && user[i] != 0; i++)
-    {
-        if (!user_addr_is_valid((void *)user + i, 1))
-        {
-            return -EFAULT;
-        }
-        kernel[i] = user[i];
-    }
-    kernel[i] = 0;
+	size_t i;
+	for (i = 0; i < (n - 1) && user[i] != 0; i++)
+	{
+		if (!user_addr_is_valid((void *)user + i, 1))
+		{
+			return -EFAULT;
+		}
+		kernel[i] = user[i];
+	}
+	kernel[i] = 0;
 
-    /* TODO: return something else? */
-    return n;
+	/* TODO: return something else? */
+	return n;
 }
 
 #define USER_PATH_MAX 1024
@@ -79,12 +79,12 @@ int strncpy_from_user(char *kernel, const char *user, size_t n)
  */
 char *get_user_pathname(const char *pathname)
 {
-    char *out = malloc(USER_PATH_MAX);
-    int result = strncpy_from_user(out, pathname, USER_PATH_MAX);
-    if (result < 1)
-    {
-        return ERR_PTR(result);
-    }
+	char *out = malloc(USER_PATH_MAX);
+	int result = strncpy_from_user(out, pathname, USER_PATH_MAX);
+	if (result < 1)
+	{
+		return ERR_PTR(result);
+	}
 
-    return out;
+	return out;
 }

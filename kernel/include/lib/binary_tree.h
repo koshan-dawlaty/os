@@ -3,20 +3,20 @@
 
 struct bintree_node
 {
-    struct bintree_node *l;
-    struct bintree_node *r;
-    long value;
+	struct bintree_node *l;
+	struct bintree_node *r;
+	long value;
 };
 
 #define BINTREE_NODE_INIT(_value)                                              \
-    (struct bintree_node)                                                      \
-    {                                                                          \
-        .l = NULL, .r = NULL, .value = _value                                  \
-    }
+	(struct bintree_node)                                                      \
+	{                                                                          \
+		.l = NULL, .r = NULL, .value = _value                                  \
+	}
 
 struct bintree_head
 {
-    struct bintree_node *root;
+	struct bintree_node *root;
 };
 
 void bintree_add(struct bintree_head *head, struct bintree_node *new);

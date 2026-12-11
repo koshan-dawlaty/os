@@ -15,21 +15,21 @@
 unsigned sleep(unsigned int seconds)
 {
 #ifdef __is_libk
-    add_sleep_queue(get_current_task(), seconds);
+	add_sleep_queue(get_current_task(), seconds);
 #else
-    syscall_wrapper_asm(SYS_sleep, seconds, 0, 0, 0, 0);
+	syscall_wrapper_asm(SYS_sleep, seconds, 0, 0, 0, 0);
 #endif
 
-    /* TODO: return value */
-    return -EINVAL;
+	/* TODO: return value */
+	return -EINVAL;
 }
 
 #ifdef __is_libk
 
 SYSCALL_DEFINE1(SYS_sleep, int, unsigned int, seconds)
 {
-    sleep(seconds);
-    return 0;
+	sleep(seconds);
+	return 0;
 }
 
 #endif

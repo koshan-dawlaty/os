@@ -8,8 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-
-
 /*
  * returns -EFAULT on fail, 0 on success
  */
@@ -23,6 +21,6 @@ int strncpy_from_user(char *kernel, const char *user, size_t n);
 /*
  * gets a kernel-usable pathname from a userspace pathname
  */
- char *get_user_pathname(const char *pathname);
+char *get_user_pathname(const char *pathname);
 
 #endif

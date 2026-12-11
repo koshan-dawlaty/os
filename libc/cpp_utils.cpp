@@ -10,41 +10,41 @@
 
 void *operator new(size_t size)
 {
-    return malloc(size);
+	return malloc(size);
 }
 
 void *operator new[](size_t size)
 {
-    return malloc(size);
+	return malloc(size);
 }
 
 void operator delete(void *p)
 {
-    free(p);
+	free(p);
 }
 
 void operator delete[](void *p)
 {
-    free(p);
+	free(p);
 }
 
 void operator delete(void *p, size_t x)
 {
-    free(p);
+	free(p);
 }
 
 void operator delete[](void *p, size_t size)
 {
-    free(p);
+	free(p);
 }
 
 extern "C" void abort()
 {
-    loge("c++ maybe called this? (abort())");
-    printf("c++ maybe called this? (abort())\n");
+	loge("c++ maybe called this? (abort())");
+	printf("c++ maybe called this? (abort())\n");
 
-    /* it seems like this causes undefined symbol errors, it might be name
-     * mangling?, __panic_func() is declared as no return, so that might affect
-     * it?  */
-    // PANIC("c++ maybe called this? (abort())");
+	/* it seems like this causes undefined symbol errors, it might be name
+	 * mangling?, __panic_func() is declared as no return, so that might affect
+	 * it?  */
+	// PANIC("c++ maybe called this? (abort())");
 }

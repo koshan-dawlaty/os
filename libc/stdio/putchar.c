@@ -8,11 +8,11 @@
 int putchar(int ic)
 {
 #if defined(__is_libk)
-    char c = (char)ic;
-    terminal_write(&c, sizeof(c));
+	char c = (char)ic;
+	terminal_write(&c, sizeof(c));
 #else
-    fputc(ic, stdout);
-    /* syscall_wrapper_asm(0, ic, 0, 0, 0, 0); */
+	fputc(ic, stdout);
+	/* syscall_wrapper_asm(0, ic, 0, 0, 0, 0); */
 #endif
-    return ic;
+	return ic;
 }

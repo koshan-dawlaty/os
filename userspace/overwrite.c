@@ -8,15 +8,15 @@
 int main(int argc, char **argv)
 {
 
-    if (argc <= 2)
-    {
-        printf("need more arguments\n");
-        exit(1);
-    }
-    int fd = open(argv[1], O_WRONLY);
+	if (argc <= 2)
+	{
+		printf("need more arguments\n");
+		exit(1);
+	}
+	int fd = open(argv[1], O_WRONLY);
 
-    printf("%d\n", strlen(argv[2]));
-    write(fd, argv[2], strlen(argv[2]));
+	printf("%d\n", strlen(argv[2]));
+	write(fd, argv[2], strlen(argv[2]));
 
-    exit(0);
+	exit(0);
 }

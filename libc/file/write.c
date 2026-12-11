@@ -16,63 +16,63 @@
 
 int write(int fd, const void *buf, size_t n)
 {
-    if (fd < 0)
-    {
-        return -EINVAL;
-    }
+	if (fd < 0)
+	{
+		return -EINVAL;
+	}
 
 #ifdef __is_libk
-    file *f = lookup_descriptor(fd);
-    return write_file(f, buf, n, f->offset);
+	file *f = lookup_descriptor(fd);
+	return write_file(f, buf, n, f->offset);
 #endif
 
-    return syscall_wrapper_asm(SYS_write, fd, (uintptr_t)buf, n, 0, 0);
+	return syscall_wrapper_asm(SYS_write, fd, (uintptr_t)buf, n, 0, 0);
 }
 
 int pwrite(int fd, const void *buf, size_t n, off_t off)
 
 {
-    if (fd < 0)
-    {
-        return -EINVAL;
-    }
+	if (fd < 0)
+	{
+		return -EINVAL;
+	}
 
 #ifdef __is_libk
-    file *f = lookup_descriptor(fd);
-    return write_file(f, (void *)buf, n, off);
+	file *f = lookup_descriptor(fd);
+	return write_file(f, (void *)buf, n, off);
 #endif
 
-    return syscall_wrapper_asm(SYS_pwrite, fd, (uintptr_t)buf, n, off, 0);
+	return syscall_wrapper_asm(SYS_pwrite, fd, (uintptr_t)buf, n, off, 0);
 }
 
 #ifdef __is_libk
 
 SYSCALL_DEFINE3(SYS_write, int, int, fd, const void *, buf, size_t, n)
 {
-    void *kernel = malloc(n);
-    if (copy_from_user(kernel, buf, n))
-    {
-        return -EFAULT;
-    }
-    int retval = write(fd, kernel, n);
-    free(kernel);
+	void *kernel = malloc(n);
+	if (copy_from_user(kernel, buf, n))
+	{
+		return -EFAULT;
+	}
+	int retval = write(fd, kernel, n);
+	free(kernel);
 
-    return retval;
+	return retval;
 }
 
 SYSCALL_DEFINE4(SYS_pwrite, int, int, fd, const void *, buf, size_t, n, off_t,
-                off)
+				off)
 {
-    void *kernel = malloc(n);
-    if (copy_from_user(kernel, buf, n))
-    {
-        return -EFAULT;
-    }
+	void *kernel = malloc(n);
+	if (copy_from_user(kernel, buf, n))
+	{
+		return -EFAULT;
+	}
 
-    int retval = pwrite(fd, kernel, n, off);
-    free(kernel);
+	int retval = pwrite(fd, kernel, n, off);
+	free(kernel);
 
-    return retval;
+	return retval;
 }
 
 #endif

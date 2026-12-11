@@ -3,7 +3,7 @@
 
 struct refcount
 {
-    volatile int count;
+	volatile int count;
 };
 
 #define REFCOUNT_INIT() (struct refcount){.count = 1}

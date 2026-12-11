@@ -4,41 +4,41 @@
 char *strtok_r(char *s, char *sep, char **state)
 {
 
-    if (s == NULL)
-    {
+	if (s == NULL)
+	{
 
-        if (*state == NULL)
-        {
-            return NULL;
-        }
+		if (*state == NULL)
+		{
+			return NULL;
+		}
 
-        s = *state;
-    }
+		s = *state;
+	}
 
-    size_t i = 0;
-    while (s[i] != 0)
-    {
+	size_t i = 0;
+	while (s[i] != 0)
+	{
 
-        if (*sep == s[i])
-        {
+		if (*sep == s[i])
+		{
 
-            char *out = s;
-            out[i] = 0;
+			char *out = s;
+			out[i] = 0;
 
-            *state = s + strlen(out) + 1;
-            return out;
-        }
+			*state = s + strlen(out) + 1;
+			return out;
+		}
 
-        i++;
-    }
+		i++;
+	}
 
-    *state = NULL;
-    return s;
+	*state = NULL;
+	return s;
 }
 
 char *global_strtok_state;
 
 char *strtok(char *s, char *sep)
 {
-    return strtok_r(s, sep, &global_strtok_state);
+	return strtok_r(s, sep, &global_strtok_state);
 }

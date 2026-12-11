@@ -17,49 +17,49 @@
 struct test_result *test_codegen_program(const char *program_str, int expected)
 {
 
-    LIST_DEFINE_HEAD(tokens);
-    tokenizer_parse_tokens(program_str, &tokens);
+	LIST_DEFINE_HEAD(tokens);
+	tokenizer_parse_tokens(program_str, &tokens);
 
-    struct ast ast;
-    ast_init(&ast);
-    struct ast_error *err = ast_parse(&tokens, &ast);
-    if (err != NULL)
-    {
-        static char buf[100];
-        ast_error_to_string(err, buf, 100);
-        FAIL_TEST("ast error:%s", buf);
-    }
+	struct ast ast;
+	ast_init(&ast);
+	struct ast_error *err = ast_parse(&tokens, &ast);
+	if (err != NULL)
+	{
+		static char buf[100];
+		ast_error_to_string(err, buf, 100);
+		FAIL_TEST("ast error:%s", buf);
+	}
 
-    struct ir_program program;
-    ir_program_init(&program);
-    ir_generate_ast(&program, &ast);
+	struct ir_program program;
+	ir_program_init(&program);
+	ir_generate_ast(&program, &ast);
 
-    struct bytecode_array code;
-    codegen_init_bytecode(&code);
-    codegen_generate_ir(&code, &program);
-    int got = codegen_run(&code);
-    ASSERT_EQ(got, expected, ", %s (%d) != %d", program_str, expected, got);
+	struct bytecode_array code;
+	codegen_init_bytecode(&code);
+	codegen_generate_ir(&code, &program);
+	int got = codegen_run(&code);
+	ASSERT_EQ(got, expected, ", %s (%d) != %d", program_str, expected, got);
 
-    TEST_OK();
+	TEST_OK();
 }
 
 #define TEST_CODEGEN_EXPR(name, expr, expected)                                \
-    TEST(name, {                                                               \
-        return test_codegen_program("int main() { return" expr ";}",           \
-                                    expected);                                 \
-    })
+	TEST(name, {                                                               \
+		return test_codegen_program("int main() { return" expr ";}",           \
+									expected);                                 \
+	})
 
 TEST_CODEGEN_EXPR(test_codegen_expr1, "1 + 1", 2);
 TEST_CODEGEN_EXPR(test_codegen_expr2, "2 + 3 * 4 - 6 * 2 + 5", 7);
 TEST_CODEGEN_EXPR(test_codegen_expr3,
-                  "  5 * 2 - (7 - 2 * 6) + 8 * (4 + 1) - 9"
-                  "+ 2 + 3 * 4 - 6 * 2 + 7 + 8 * 2"
-                  "- 9 * 3 + 5 + 7 * 2 - 4 * (6 - 1) + 8"
-                  "+ 10 * (2 + 3 * (4 + 5)) ",
-                  341);
+				  "  5 * 2 - (7 - 2 * 6) + 8 * (4 + 1) - 9"
+				  "+ 2 + 3 * 4 - 6 * 2 + 7 + 8 * 2"
+				  "- 9 * 3 + 5 + 7 * 2 - 4 * (6 - 1) + 8"
+				  "+ 10 * (2 + 3 * (4 + 5)) ",
+				  341);
 
 #define TEST_CODEGEN(name, program, expected)                                  \
-    TEST(name, { return test_codegen_program(program, expected); })
+	TEST(name, { return test_codegen_program(program, expected); })
 
 // clang-format off
 TEST_CODEGEN(codegen_test_vars, MACRO_STR(int main() {
@@ -588,15 +588,15 @@ TEST_CODEGEN(codegen_test_function_args4, MACRO_STR(
 //
 int main()
 {
-    struct test_input input = {
-        {0},
-        TEST_INPUT_ONLY,
-        /* TEST_INPUT_EXCLUDE, */
-    };
+	struct test_input input = {
+		{0},
+		TEST_INPUT_ONLY,
+		/* TEST_INPUT_EXCLUDE, */
+	};
 
-    array_macro_append(&input.test_patterns, "*");
+	array_macro_append(&input.test_patterns, "*");
 
-    tests_run_input(&input);
+	tests_run_input(&input);
 
-    return 0;
+	return 0;
 }

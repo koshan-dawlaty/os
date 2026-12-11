@@ -11,44 +11,44 @@
 #include <cpp/cpp_c_include_end.hpp>
 
 TextInputElement::TextInputElement(const char *str, struct PSF_font *font)
-    : Element(strlen(str) * font->header.width, font->header.height)
+	: Element(strlen(str) * font->header.width, font->header.height)
 {
-    this->str = strdup(str);
-    this->font = font;
+	this->str = strdup(str);
+	this->font = font;
 }
 
 void TextInputElement::render()
 {
-    framebuffer_draw_string(&fb, font, str, 0, 0);
+	framebuffer_draw_string(&fb, font, str, 0, 0);
 }
 
 void TextInputElement::set_on_submit(
-    function<void(TextInputElement *, char *str)> func)
+	function<void(TextInputElement *, char *str)> func)
 {
-    on_submit = func;
+	on_submit = func;
 }
 
 void TextInputElement::on_key(char c)
 {
-    if (c == '\n')
-    {
-        on_submit(this, str);
-    }
-    else
-    {
-        size_t len = strlen(str);
-        str = (char *)realloc(str, len + 2);
-        str[len + 1] = 0;
-        str[len] = c;
-        fb.width = (strlen(str) + 1) * font->header.width;
-        fb.height = font->header.height;
-        render();
-        redraw();
-    }
+	if (c == '\n')
+	{
+		on_submit(this, str);
+	}
+	else
+	{
+		size_t len = strlen(str);
+		str = (char *)realloc(str, len + 2);
+		str[len + 1] = 0;
+		str[len] = c;
+		fb.width = (strlen(str) + 1) * font->header.width;
+		fb.height = font->header.height;
+		render();
+		redraw();
+	}
 }
 
 TextInputElement::~TextInputElement()
 {
-    free(str);
-    Element::~Element();
+	free(str);
+	Element::~Element();
 }

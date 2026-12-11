@@ -10,8 +10,8 @@ struct stat;
 int stat(const char *pathname, struct stat *buf);
 struct stat
 {
-    off_t st_size;
-    mode_t mode;
+	off_t st_size;
+	mode_t mode;
 };
 
 #define S_IFMT (-1)

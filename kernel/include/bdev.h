@@ -9,20 +9,20 @@ struct bdev;
 
 struct bdev_functions
 {
-    int (*read_blocks)(struct bdev *dev, u8 *buf, size_t num_blocks,
-                       u64 block_num);
-    int (*write_blocks)(struct bdev *dev, u8 *buf, size_t num_blocks,
-                        u64 block_num);
-    void (*free)(struct bdev *dev); /* called automatically when the device is
-                                       no longer in use */
+	int (*read_blocks)(struct bdev *dev, u8 *buf, size_t num_blocks,
+					   u64 block_num);
+	int (*write_blocks)(struct bdev *dev, u8 *buf, size_t num_blocks,
+						u64 block_num);
+	void (*free)(struct bdev *dev); /* called automatically when the device is
+									   no longer in use */
 };
 
 struct bdev
 {
-    struct bdev_functions functions;
-    void *bdev_private;
-    size_t block_size;
-    struct refcount rc;
+	struct bdev_functions functions;
+	void *bdev_private;
+	size_t block_size;
+	struct refcount rc;
 };
 
 /*
@@ -38,6 +38,6 @@ int bdev_read(struct bdev *dev, u8 *buf, size_t num, u64 offset);
 int bdev_write(struct bdev *dev, u8 *buf, size_t num, u64 offset);
 
 struct bdev *new_bdev(struct bdev_functions functions, size_t block_size,
-                      void *private);
+					  void *private);
 
 #endif

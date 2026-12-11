@@ -46,29 +46,29 @@ void init_ata();
  * buffer should be 512 * sectors bytes long
  */
 void read_ata_pio(uint8_t *buffer, uint16_t io_offset, uint16_t control_offset,
-                  uint32_t sectors, uint32_t lba);
+				  uint32_t sectors, uint32_t lba);
 /*
  * buffer_size is in bytes
  */
 void write_ata_pio(uint16_t io_offset, uint16_t control_offset, uint32_t lba,
-                   uint8_t *buffer, size_t buffer_size);
+				   uint8_t *buffer, size_t buffer_size);
 
 extern uint16_t ata_bus_master_register;
 
 typedef struct ata_drive
 {
-    struct
-    {
-        uint8_t is_dma : 1;
-        uint8_t is_primary : 1;
-        uint8_t is_drive1 : 1;
-        uint8_t is_lba48 : 1;
-    };
+	struct
+	{
+		uint8_t is_dma : 1;
+		uint8_t is_primary : 1;
+		uint8_t is_drive1 : 1;
+		uint8_t is_lba48 : 1;
+	};
 
-    uint16_t io_offset;
-    uint16_t control_offset;
+	uint16_t io_offset;
+	uint16_t control_offset;
 
-    struct mutex lock;
+	struct mutex lock;
 
 } ata_drive;
 

@@ -9,19 +9,19 @@
 #include <cpp/cpp_c_include_end.hpp>
 
 TextElement::TextElement(const char *str, struct PSF_font *font)
-    : Element(strlen(str) * font->header.width, font->header.height)
+	: Element(strlen(str) * font->header.width, font->header.height)
 {
-    this->str = strdup(str);
-    this->font = font;
+	this->str = strdup(str);
+	this->font = font;
 }
 
 void TextElement::render()
 {
-    framebuffer_draw_string(&fb, font, str, 0, 0);
+	framebuffer_draw_string(&fb, font, str, 0, 0);
 }
 
 TextElement::~TextElement()
 {
-    free(str);
-    Element::~Element();
+	free(str);
+	Element::~Element();
 }

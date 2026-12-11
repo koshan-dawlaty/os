@@ -12,40 +12,39 @@
 
 int main(int argc, char **argv)
 {
-    if (argc <= 1)
-    {
-        printf("need more arguments\n");
-        exit(1);
-    }
+	if (argc <= 1)
+	{
+		printf("need more arguments\n");
+		exit(1);
+	}
 
-    int fd = open(argv[1], O_RDONLY);
+	int fd = open(argv[1], O_RDONLY);
 
+	if (fd == -1)
+	{
+		printf("error:%s", strerror(errno));
+		exit(1);
+	}
 
-    if (fd == -1)
-    {
-        printf("error:%s", strerror(errno));
-        exit(1);
-    }
+	size_t read_size = 10;
+	size_t buf_len = read_size;
 
-    size_t read_size = 10;
-    size_t buf_len = read_size;
+	char *buf = malloc(buf_len);
+	size_t buf_offset = 0;
+	size_t bytes_read;
+	while ((bytes_read = read(fd, buf + buf_offset, read_size)) >= read_size)
+	{
+		if (bytes_read < 0)
+		{
+			printf("invalid fd\n");
+		}
 
-    char *buf = malloc(buf_len);
-    size_t buf_offset = 0;
-    size_t bytes_read;
-    while ((bytes_read = read(fd, buf + buf_offset, read_size)) >= read_size)
-    {
-        if (bytes_read < 0)
-        {
-            printf("invalid fd\n");
-        }
+		buf_len += read_size;
+		buf_offset += read_size;
+		buf = realloc(buf, buf_len);
+	}
 
-        buf_len += read_size;
-        buf_offset += read_size;
-        buf = realloc(buf, buf_len);
-    }
-
-    buf[buf_offset + bytes_read] = 0;
-    printf("%s", buf);
-    close(fd);
+	buf[buf_offset + bytes_read] = 0;
+	printf("%s", buf);
+	close(fd);
 }

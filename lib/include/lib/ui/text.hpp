@@ -12,14 +12,14 @@
 class TextElement : public Element
 {
   public:
-    TextElement(const char *str, struct PSF_font *font);
-    ~TextElement();
+	TextElement(const char *str, struct PSF_font *font);
+	~TextElement();
 
-    void render() override;
+	void render() override;
 
   private:
-    char *str;
-    struct PSF_font *font;
+	char *str;
+	struct PSF_font *font;
 };
 
 #endif

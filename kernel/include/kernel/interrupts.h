@@ -14,7 +14,7 @@
 
 typedef struct
 {
-    u8 is_user : 1;
+	u8 is_user : 1;
 } int_handler_flags;
 
 /*

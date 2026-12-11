@@ -61,76 +61,76 @@ bool initalized = false;
 
 void map_page(void *physaddr, void *virtualaddr, unsigned int flags)
 {
-    write_pagedir(current_pagedir, physaddr, virtualaddr, flags);
-    /* flush_tlb_full(); */
+	write_pagedir(current_pagedir, physaddr, virtualaddr, flags);
+	/* flush_tlb_full(); */
 }
 
 struct pagedir *new_pagedir()
 {
-    struct pagedir *out = malloc(sizeof(struct pagedir));
-    out->pgdir_virtual = get_free_pages(1);
-    bzero(out->pgdir_virtual, PAGE_SIZE);
-    out->pgdir = get_physaddr(out->pgdir_virtual);
-    out->pagetable = get_free_pages(1);
+	struct pagedir *out = malloc(sizeof(struct pagedir));
+	out->pgdir_virtual = get_free_pages(1);
+	bzero(out->pgdir_virtual, PAGE_SIZE);
+	out->pgdir = get_physaddr(out->pgdir_virtual);
+	out->pagetable = get_free_pages(1);
 
 #ifdef CONFIG_x86_32
-    out->pgdir_virtual[1023] =
-        (uint32_t)(out->pgdir) | PAGING_WRITEABLE | PAGING_PRESENT;
+	out->pgdir_virtual[1023] =
+		(uint32_t)(out->pgdir) | PAGING_WRITEABLE | PAGING_PRESENT;
 #endif
 
-    return out;
+	return out;
 }
 
 void load_pgdir(struct pagedir *d)
 {
-    /* unsigned long cr3; */
-    /* __asm__ volatile("mov %%cr3, %0" : "=r"(cr3)); */
-    /* printf("VIRTUAL ADDRESS:%p\n", d->pgdir_virtual); */
+	/* unsigned long cr3; */
+	/* __asm__ volatile("mov %%cr3, %0" : "=r"(cr3)); */
+	/* printf("VIRTUAL ADDRESS:%p\n", d->pgdir_virtual); */
 
-    __asm__ volatile("mov %0, %%cr3" : : "r"(d->pgdir));
+	__asm__ volatile("mov %0, %%cr3" : : "r"(d->pgdir));
 
-    // probably useless
-    /* flush_tlb_full(); */
+	// probably useless
+	/* flush_tlb_full(); */
 
-    current_pagedir = d;
+	current_pagedir = d;
 }
 
 void init_paging()
 {
 
 #ifdef CONFIG_x86_32
-    void *directory_physical = get_physaddr(DIRECTORY_ADDR);
+	void *directory_physical = get_physaddr(DIRECTORY_ADDR);
 #else
 
-    void *directory_physical = (void *)0x1000;
+	void *directory_physical = (void *)0x1000;
 #endif
 
-    init_pgdir =
-        (struct pagedir){.pgdir = directory_physical,
-                         .pgdir_virtual = (void *)DIRECTORY_ADDR,
-                         /* .physical_pagetables = paging_page_table, */
-                         /* will break if this is not the current pagedir */
-                         .pagetable = (void *)0xFFC00000};
+	init_pgdir =
+		(struct pagedir){.pgdir = directory_physical,
+						 .pgdir_virtual = (void *)DIRECTORY_ADDR,
+						 /* .physical_pagetables = paging_page_table, */
+						 /* will break if this is not the current pagedir */
+						 .pagetable = (void *)0xFFC00000};
 
-    *current_pagedir = init_pgdir;
+	*current_pagedir = init_pgdir;
 
-    /* test(0xD0000000, 0x1000000); */
-    /* get_free_pages_test(); */
+	/* test(0xD0000000, 0x1000000); */
+	/* get_free_pages_test(); */
 
-    /* assume there is at least one */
-    struct memory_region max = memory_regions_get(0);
-    for (size_t i = 0; i < memory_regions_len(); i++)
-    {
-        struct memory_region r = memory_regions_get(i);
+	/* assume there is at least one */
+	struct memory_region max = memory_regions_get(0);
+	for (size_t i = 0; i < memory_regions_len(); i++)
+	{
+		struct memory_region r = memory_regions_get(i);
 
-        if (r.len > max.len)
-        {
-            max = r;
-        }
-    }
-    /* TODO: this could theoretically overflow (maybe) */
-    phys_page_start =
-        (void *)((((ptr_t)(max.start) / PAGE_SIZE) + 1) * PAGE_SIZE);
+		if (r.len > max.len)
+		{
+			max = r;
+		}
+	}
+	/* TODO: this could theoretically overflow (maybe) */
+	phys_page_start =
+		(void *)((((ptr_t)(max.start) / PAGE_SIZE) + 1) * PAGE_SIZE);
 }
 
 #define USER_STACK_BASE 0xBFFF0000
@@ -139,35 +139,35 @@ uint32_t user_stack_physical = 0x300000;
 
 void create_userspace_stack(struct addr_space *a)
 {
-    /* printf("new userspace stack at %p\n", USER_STACK_PHYSICAL); */
-    for (ptr_t i = USER_STACK_BASE - USER_STACK_SIZE; i < USER_STACK_BASE;
+	/* printf("new userspace stack at %p\n", USER_STACK_PHYSICAL); */
+	for (ptr_t i = USER_STACK_BASE - USER_STACK_SIZE; i < USER_STACK_BASE;
 
-         i += PAGE_SIZE)
-    {
+		 i += PAGE_SIZE)
+	{
 
-        /* printf("user stack:\n"); */
-        /* printf("physical:%p, virtual:%p\n", user_stack_physical, (void
-         * *)i);
-         */
+		/* printf("user stack:\n"); */
+		/* printf("physical:%p, virtual:%p\n", user_stack_physical, (void
+		 * *)i);
+		 */
 
-        /* void *page = get_free_phys_page_dir(*pgdir); */
-        /* printf("%p\n", page); */
+		/* void *page = get_free_phys_page_dir(*pgdir); */
+		/* printf("%p\n", page); */
 
-        /* write_pagedir(pgdir, get_free_phys_page_dir(*pgdir), (void *)i,
-         */
-        /*               PAGING_WRITEABLE | PAGING_USER | PAGING_PRESENT);
-         */
+		/* write_pagedir(pgdir, get_free_phys_page_dir(*pgdir), (void *)i,
+		 */
+		/*               PAGING_WRITEABLE | PAGING_USER | PAGING_PRESENT);
+		 */
 
-        addr_space_map(a, (void *)i, 1,
-                       PAGING_PRESENT | PAGING_USER | PAGING_WRITEABLE);
-        /* write_pagedir(pgdir, (void *)user_stack_physical, (void *)i, */
-        /*               PAGING_WRITEABLE | PAGING_USER | PAGING_PRESENT);
-         */
-        /* user_stack_physical += PAGE_SIZE; */
-    }
+		addr_space_map(a, (void *)i, 1,
+					   PAGING_PRESENT | PAGING_USER | PAGING_WRITEABLE);
+		/* write_pagedir(pgdir, (void *)user_stack_physical, (void *)i, */
+		/*               PAGING_WRITEABLE | PAGING_USER | PAGING_PRESENT);
+		 */
+		/* user_stack_physical += PAGE_SIZE; */
+	}
 }
 
 struct pagedir *get_current_pagedir()
 {
-    return current_pagedir;
+	return current_pagedir;
 }
