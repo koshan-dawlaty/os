@@ -1,3 +1,4 @@
+#include <fcntl.h>
 #include <lib/array.h>
 #include <lib/assert.h>
 #include <lib/log.h>
@@ -8,27 +9,58 @@ struct asm_instruction
 {
 	const char *opcode_str;
 
-	struct
+	union
 	{
-		u8 opcode_num;
-		/* currently unused */
-		bool regs_only;
-		bool two_args;
-	} regs;
+		struct
+		{
+			struct
+			{
+				u8 opcode_num;
+				/* currently unused */
+				bool regs_only;
+			} regs;
 
-	struct
-	{
-		u8 opcode_num;
-		/* currently unused */
-		bool imm_only;
-		bool two_args;
-	} imm;
+			struct
+			{
+				u8 opcode_num;
+				/* currently unused */
+				bool imm_only;
+			} imm;
+		};
+
+		struct
+		{
+			u8 opcode_num;
+		} no_args;
+	};
+
+	u8 max_args;
 };
 
 const struct asm_instruction instructions[] = {
-	{"add", {0, false, false}, {0, false, false}},
-	{"mov", {1, false, true}, {1, false, true}},
-	{"sub", {2, false, false}, {2, false, false}},
+	{
+		"ret",
+		.no_args = {0xFE},
+		.max_args = 0,
+	},
+	{
+		"add",
+		.regs = {0, false},
+		.imm = {0, false},
+		.max_args = 3,
+	},
+	{
+		"mov",
+		.regs = {1, false},
+		.imm = {1, false},
+		.max_args = 2,
+	},
+	{
+		"sub",
+		.regs = {2, false},
+		.imm = {2, false},
+		.max_args = 3,
+	},
 };
 
 const struct asm_instruction *lookup_instruction(const char *opcode_str)
@@ -136,23 +168,10 @@ size_t skip_spaces(const char *str)
 	return i;
 }
 
-size_t assemble_instruction(const char *str, struct asm_code *code)
+size_t assemble_instruction_args(const char *str, struct asm_code *code,
+								 const struct asm_instruction *inst)
 {
-	char opcode_str[MAX_OPCODE_LEN] = {0};
 	size_t i = 0;
-	while (str[i] != '\n' && str[i] != ' ' && str[i])
-	{
-		ASSERT(i < MAX_OPCODE_LEN, "opcode too long");
-		opcode_str[i] = str[i];
-
-		i++;
-	}
-
-	/* TODO: check if this a no argument or 1 argument instruction, and handle
-	 * appropriately */
-	const struct asm_instruction *inst = lookup_instruction(opcode_str);
-
-	i += skip_spaces(str + i);
 	struct asm_argument arg1;
 	i += asm_parse_argument(str + i, &arg1);
 	ASSERT(arg1.type != ASM_TYPE_IMMEDIATE, "can't have immediate as dest");
@@ -164,15 +183,15 @@ size_t assemble_instruction(const char *str, struct asm_code *code)
 	if (arg2.type == ASM_TYPE_IMMEDIATE)
 	{
 
-		ASSERT(inst->imm.two_args, "need another register for the immediate "
-								   "version of this instruction");
+		ASSERT(inst->max_args >= 2, "need another register for the immediate "
+									"version of this instruction");
 
 		asm_append_imm_instruction(code, inst->imm.opcode_num, arg1.reg, 0,
 								   arg2.immediate);
 	}
 	else if (arg2.type == ASM_TYPE_REGISTER)
 	{
-		if (inst->regs.two_args)
+		if (inst->max_args == 2)
 		{
 			asm_append_reg_instruction(code, inst->imm.opcode_num, arg1.reg, 0,
 									   arg2.reg);
@@ -199,6 +218,32 @@ size_t assemble_instruction(const char *str, struct asm_code *code)
 	{
 		PANIC("unknown enum value %d", arg2.type);
 	}
+	return i;
+}
+
+size_t assemble_instruction(const char *str, struct asm_code *code)
+{
+	char opcode_str[MAX_OPCODE_LEN] = {0};
+	size_t i = 0;
+	while (str[i] != '\n' && str[i] != ' ' && str[i])
+	{
+		ASSERT(i < MAX_OPCODE_LEN, "opcode too long");
+		opcode_str[i] = str[i];
+
+		i++;
+	}
+	const struct asm_instruction *inst = lookup_instruction(opcode_str);
+	NOT_NULL(inst, "instruction name %s was null", opcode_str);
+
+	if (inst->max_args == 0)
+	{
+		asm_append_reg_instruction(code, inst->no_args.opcode_num, 0, 0, 0);
+	}
+	else
+	{
+		i += skip_spaces(str + i);
+		i += assemble_instruction_args(str + i, code, inst);
+	}
 
 	return i;
 }
@@ -214,7 +259,7 @@ void assemble_program(const char *str, struct asm_code *code)
 
 int main(int argc, char **argv)
 {
-	logd("test");
+
 	struct asm_code code = {0};
 	if (argc <= 1)
 	{
@@ -223,6 +268,7 @@ int main(int argc, char **argv)
 				"mov %1 $123\n"
 				"add %1 %2 $123\n"
 				"add %1 %2 %3\n"
+				"ret\n"
 
 				, &code);
 		// clang-format on
@@ -231,9 +277,10 @@ int main(int argc, char **argv)
 	{
 	}
 	log_multiline_start(&LOG_DEBUG);
+	logd("\n");
 	for (size_t i = 0; i < code.num; i++)
 	{
-		logd("%p ", code.items[i]);
+		logd("%p\n", code.items[i]);
 	}
 	logd("\n");
 	log_multiline_end(&LOG_DEBUG);

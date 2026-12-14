@@ -6,3 +6,5 @@ fs_root/bin/
 *.psfu
 fs_root/*.tga
 fs_root/images/
+
+*.patch

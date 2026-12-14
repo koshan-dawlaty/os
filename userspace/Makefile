@@ -201,7 +201,7 @@ $(BIN)/paint$(TEST_SUFFIX): $(OBJS_START_BIN) $(BIN)/paint.o$(TEST_SUFFIX)  $(ST
 
 $(BIN)/asm$(TEST_SUFFIX): $(OBJS_START_BIN) $(BIN)/asm_cpu.o$(TEST_SUFFIX)  $(START_OBJ) $(DEPENDENCIES)  $(OBJS_END_BIN)
 	@mkdir -p $(BIN)/$(dir $<)
-	$(CC) -o $@ $^ $(CFLAGS) $(UTIL_FLAG) -nostdlib -lgcc 
+	$(CC) -o $@ $^ $(CFLAGS) $(UTIL_FLAG) -nostdlib -lgcc -Ttext=0x300000
 
 
 # FIXME: it would be nice if the userspace tests appeared in /bin/tests/userspace_tests when copied to fs_root
