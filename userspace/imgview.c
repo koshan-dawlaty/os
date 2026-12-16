@@ -32,7 +32,7 @@ int main(int argc, char **argv)
 		PANIC("invalid image %s\n", path);
 	}
 
-	struct wm_client client = wm_client_connect(img.header.h, img.header.w);
+	struct wm_client client = wm_client_connect(argv[1], img.header.h, img.header.w);
 
 	framebuffer_draw_img(&client.fb, 0, 0, img);
 

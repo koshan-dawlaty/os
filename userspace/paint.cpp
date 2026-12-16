@@ -162,7 +162,7 @@ int main()
 	int font_fd = open("/font.psfu", O_RDONLY);
 	font = font_parse_fd(font_fd);
 
-	struct wm_client client = wm_client_connect(500, 500);
+	struct wm_client client = wm_client_connect("paint", 500, 500);
 	framebuffer_draw_rect(&client.fb, 0, 0, client.fb.width, client.fb.height,
 						  0);
 

@@ -136,8 +136,8 @@ char wm_get_key_nonblock(struct wm_client client)
 	return out;
 }
 
-static struct wm_client wm_client_connect_impl(size_t height, size_t width,
-											   bool is_nonblock,
+static struct wm_client wm_client_connect_impl(const char *title, size_t height,
+											   size_t width, bool is_nonblock,
 											   bool auto_focus)
 {
 	int server = open("/wm_socket", O_RDONLY);
@@ -149,8 +149,10 @@ static struct wm_client wm_client_connect_impl(size_t height, size_t width,
 	struct wm_inital win = {.height = height,
 							.width = width,
 							.is_nonblock = is_nonblock,
-							.auto_foucs = auto_focus};
+							.auto_foucs = auto_focus,
+							.title_len = strlen(title)};
 	send(server_sock, &win, sizeof(struct wm_inital));
+	send(server_sock, (char *)title, strlen(title));
 
 	/* TODO: make this a recv() acknowledge like for rendering */
 	sched_yield();
@@ -174,19 +176,22 @@ static struct wm_client wm_client_connect_impl(size_t height, size_t width,
 	return out;
 }
 
-struct wm_client wm_client_connect_nonblock(size_t height, size_t width)
+struct wm_client wm_client_connect_nonblock(const char *title, size_t height,
+											size_t width)
 {
-	return wm_client_connect_impl(height, width, true, false);
+	return wm_client_connect_impl(title, height, width, true, false);
 }
 
-struct wm_client wm_client_connect(size_t height, size_t width)
+struct wm_client wm_client_connect(const char *title, size_t height,
+								   size_t width)
 {
-	return wm_client_connect_impl(height, width, false, false);
+	return wm_client_connect_impl(title, height, width, false, false);
 }
 
-struct wm_client wm_client_connect_focus(size_t height, size_t width)
+struct wm_client wm_client_connect_focus(const char *title, size_t height,
+										 size_t width)
 {
-	return wm_client_connect_impl(height, width, false, true);
+	return wm_client_connect_impl(title, height, width, false, true);
 }
 
 bool wm_is_alive(struct wm_client *client)

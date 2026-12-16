@@ -20,6 +20,8 @@ struct window
 	size_t x;
 	size_t y;
 	struct framebuffer fb;
+
+	char *title;
 };
 
 #define WIN_X(win) (win->x)
@@ -114,6 +116,7 @@ struct wm_inital
 	/* TODO: stupid, use good nonblocking socket implementation */
 	bool is_nonblock;
 	bool auto_foucs;
+	size_t title_len;
 } __packed;
 
 struct wm_second
@@ -148,10 +151,13 @@ void wm_render(struct wm_client client);
 void wm_render_partial(struct wm_client client, struct rect rect);
 char wm_get_key(struct wm_client client);
 char wm_get_key_nonblock(struct wm_client client);
-struct wm_client wm_client_connect(size_t height, size_t width);
+struct wm_client wm_client_connect(const char *title, size_t height,
+								   size_t width);
 /* makes this window in focus after connecting */
-struct wm_client wm_client_connect_focus(size_t height, size_t width);
-struct wm_client wm_client_connect_nonblock(size_t height, size_t width);
+struct wm_client wm_client_connect_focus(const char *title, size_t height,
+										 size_t width);
+struct wm_client wm_client_connect_nonblock(const char *title, size_t height,
+											size_t width);
 void wm_client_close(struct wm_client *client);
 
 int wm_get_message(struct wm_client *client, struct wm_message *message);

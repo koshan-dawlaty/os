@@ -328,8 +328,6 @@ void move_window_step(struct window_queue_entry *ent, int x, int y,
 #define WINDOW_DECORATION_BOTTOM_HEIGHT 4
 #define WINDOW_DECORATION_LEFT_WIDTH 4
 #define WINDOW_DECORATION_RIGHT_WIDTH 4
-#define WINDOW_CLOSE_WIDTH 20
-#define WINDOW_CLOSE_OFFSET 1
 
 static void draw_window_decoration(struct window *win, bool focused)
 {
@@ -359,9 +357,15 @@ static void draw_window_decoration(struct window *win, bool focused)
 							  WINDOW_DECORATION_LEFT_WIDTH,
 						  WINDOW_DECORATION_BOTTOM_HEIGHT, color);
 
-	framebuffer_draw_char(&win->fb, font, 'X',
-						  WINDOW_CLOSE_OFFSET + WINDOW_DECORATION_LEFT_WIDTH,
-						  0);
+	if (win->title != NULL)
+	{
+		framebuffer_draw_string(&win->fb, font, win->title,
+								WINDOW_DECORATION_LEFT_WIDTH, 0);
+	}
+
+	framebuffer_draw_char(
+		&win->fb, font, 'X',
+		win->fb.width - WINDOW_DECORATION_RIGHT_WIDTH - font->header.width, 0);
 
 	/* draw 'x' pattern for closing a window */
 	/* for (size_t y = 0, x = 0; */
@@ -446,10 +450,13 @@ struct window *new_window(size_t x, size_t y, size_t w, size_t h)
 	out->y = y;
 	out->fb = FRAMEBUFFER_INIT(w, h, w * 4, 32, 4, malloc(w * h * 4));
 
+	out->title = NULL;
+
 	return out;
 }
 
-struct window *new_client_window(size_t x, size_t y, size_t w, size_t h)
+struct window *new_client_window(const char *title, size_t x, size_t y,
+								 size_t w, size_t h)
 {
 	struct window *out = malloc(sizeof(struct window));
 	out->x = x;
@@ -464,6 +471,7 @@ struct window *new_client_window(size_t x, size_t y, size_t w, size_t h)
 	 * now, it will break window decorations */
 	out->fb = FRAMEBUFFER_INIT(width, height, width * 4, 32, 4,
 							   malloc(width * height * 4));
+	out->title = strdup(title);
 
 	return out;
 }
@@ -587,6 +595,8 @@ void process_connection()
 
 	struct wm_inital win_info;
 	recv(socket, &win_info, sizeof(struct wm_inital));
+	char *title = calloc(win_info.title_len + 1, 1);
+	recv(socket, title, win_info.title_len);
 
 	size_t memory_len = win_info.height * win_info.width * 4;
 	void *client_buf;
@@ -603,7 +613,10 @@ void process_connection()
 		wm_connection_alloc(socket, client_buf, mem_id);
 	conn->client_key_socket = key_socket;
 
-	struct window *w = new_client_window(0, 0, win_info.width, win_info.height);
+	struct window *w =
+		new_client_window(title, 0, 0, win_info.width, win_info.height);
+
+	free(title);
 	/* y += 10; */
 	/* x += 10; */
 
@@ -1028,12 +1041,12 @@ static void process_mouse(struct mouse_event *ev)
 
 			struct window *win = new_focus->win;
 
-			if (WIN_X(mouse) > WIN_X(win) &&
-				WIN_X(mouse) < WIN_X(win) + WINDOW_CLOSE_WIDTH +
-								   WINDOW_DECORATION_LEFT_WIDTH +
-								   WINDOW_CLOSE_OFFSET &&
+			// clang-format off
+			if (WIN_X(mouse) > WIN_X(win) + WIN_W(win) - font->header.width - WIN_W(mouse) &&
+				WIN_X(mouse) < WIN_X(win) + WIN_W(win) &&
 				WIN_Y(mouse) > WIN_Y(win) &&
 				WIN_Y(mouse) < WIN_Y(win) + WINDOW_DECORATION_TOP_HEIGHT)
+			// clang-format on
 			{
 				close(new_focus->conn->client_socket);
 			}

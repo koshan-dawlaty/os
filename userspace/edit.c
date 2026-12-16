@@ -419,7 +419,7 @@ int main(int argc, char **argv)
 	/* characters.y = 0; */
 	size_t w = 300, h = 300;
 	size_t x = 0, y = 0;
-	client = wm_client_connect(h, w);
+	client = wm_client_connect("edit", h, w);
 
 	/* struct editor_buffer buffer = {0, 0, .top_line = 0, */
 	/*                                .num_lines = */

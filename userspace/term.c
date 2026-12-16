@@ -184,7 +184,7 @@ int main()
 
 	/* client = wm_client_connect(175, 600); */
 	/* client = wm_client_connect(600, 175); */
-	client = wm_client_connect(current_height, current_width);
+	client = wm_client_connect("term", current_height, current_width);
 	/* client = wm_client_connect(100, 100); */
 	/* struct wm_client client = wm_client_connect(175, 220); */
 

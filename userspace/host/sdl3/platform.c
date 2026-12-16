@@ -14,7 +14,7 @@ struct wm_client
 	SDL_Window *win;
 };
 
-struct wm_client wm_client_connect(size_t height, size_t width)
+struct wm_client wm_client_connect(const char * title, size_t height, size_t width)
 {
 
 	if (!SDL_Init(SDL_INIT_VIDEO))
@@ -22,7 +22,7 @@ struct wm_client wm_client_connect(size_t height, size_t width)
 		/* TODO: error */
 	}
 
-	SDL_Window *window = SDL_CreateWindow("os", width, height, 0);
+	SDL_Window *window = SDL_CreateWindow(title, width, height, 0);
 	if (!window)
 	{
 		/* TODO: error */

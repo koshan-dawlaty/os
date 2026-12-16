@@ -118,7 +118,7 @@ int main()
 
 	size_t w = 300, h = 300;
 	size_t x = 0, y = 0;
-	client = wm_client_connect(h, w);
+	client = wm_client_connect("render_test", h, w);
 
 	/*
 draw_point(to_screen_point((struct point2d){.x = 0.5, .y = 0.5}));

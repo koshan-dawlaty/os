@@ -50,7 +50,7 @@ int main()
 	// [x]() -> void { logd("%d", x); }();
 
 	// exit(0);
-	client = wm_client_connect(600, 600);
+	client = wm_client_connect("ui lib test", 600, 600);
 	// struct image img;
 	// image_parse("osdev.tga", &img);
 	// framebuffer_draw_img(&client.fb, 0, 0, img);

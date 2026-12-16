@@ -99,7 +99,7 @@ int main(int argc, char **argv)
 
 	int font_fd = open("/font.psfu", O_RDONLY);
 	font = font_parse_fd(font_fd);
-	client = wm_client_connect(font->header.height * 2, 500);
+	client = wm_client_connect("flashcards", font->header.height * 2, 500);
 
 	wm_render(client);
 

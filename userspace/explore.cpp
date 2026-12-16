@@ -46,6 +46,8 @@ struct image folder_img;
 struct image unknown_img;
 struct image file_img;
 
+#define TITLE "explore"
+
 char current_dir[100];
 
 void set_dir(DIR *d);
@@ -170,7 +172,7 @@ void set_dir(DIR *d)
 
 void dialog_thread()
 {
-	struct wm_client dialog_window = wm_client_connect_focus(
+	struct wm_client dialog_window = wm_client_connect_focus(TITLE,
 		font->header.height * 2,
 		font->header.width * strlen(CREATE_FILE_MESSAGE));
 
@@ -209,7 +211,7 @@ int main()
 
 	int font_fd = open("/font.psfu", O_RDONLY);
 	font = font_parse_fd(font_fd);
-	client = wm_client_connect(600, 600);
+	client = wm_client_connect(TITLE, 600, 600);
 	framebuffer_draw_rect(&client.fb, 0, 0, client.fb.width, client.fb.height,
 						  0);
 	pathname_layout = new HorizontalLineLayout(0);

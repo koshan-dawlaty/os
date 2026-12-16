@@ -59,7 +59,7 @@ int main()
 	 * dirent)), */
 	/*                                  font->header.width * max); */
 
-	client = wm_client_connect_focus(font->header.height * NUM_LINES,
+	client = wm_client_connect_focus("run", font->header.height * NUM_LINES,
 									 font->header.width * max);
 
 	struct array search = ARRAY_INIT();

@@ -429,7 +429,7 @@ int main()
 	image_parse(SOKOBAN_ROOT "images/wall.tga", &wall_img);
 	image_parse(SOKOBAN_ROOT "images/floor.tga", &floor_img);
 
-	client = wm_client_connect(WINDOW_H, WINDOW_W);
+	client = wm_client_connect("sokoban", WINDOW_H, WINDOW_W);
 	load_level("level2");
 
 	wm_render(client);
