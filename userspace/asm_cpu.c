@@ -1,3 +1,4 @@
+#include "unistd.h"
 #include <fcntl.h>
 #include <lib/array.h>
 #include <lib/assert.h>
@@ -67,6 +68,7 @@ const struct asm_instruction *lookup_instruction(const char *opcode_str)
 {
 	for (size_t i = 0; i < sizeof(instructions) / sizeof(instructions[0]); i++)
 	{
+		logd("have %s, looking at %s", opcode_str, instructions[i].opcode_str);
 		if (!strcmp(instructions[i].opcode_str, opcode_str))
 		{
 			return &instructions[i];
@@ -233,7 +235,7 @@ size_t assemble_instruction(const char *str, struct asm_code *code)
 		i++;
 	}
 	const struct asm_instruction *inst = lookup_instruction(opcode_str);
-	NOT_NULL(inst, "instruction name %s was null", opcode_str);
+	NOT_NULL(inst, "instruction name %s was null str is:%s", opcode_str, str);
 
 	if (inst->max_args == 0)
 	{
@@ -257,7 +259,7 @@ void assemble_program(const char *str, struct asm_code *code)
 	}
 }
 
-int main(int argc, char **argv)
+int main(int argc, char *argv[])
 {
 
 	struct asm_code code = {0};
@@ -269,12 +271,31 @@ int main(int argc, char **argv)
 				"add %1 %2 $123\n"
 				"add %1 %2 %3\n"
 				"ret\n"
-
 				, &code);
 		// clang-format on
 	}
 	else
 	{
+		int fd = open(argv[1], O_RDONLY);
+
+		size_t read_size = 10;
+		size_t buf_len = read_size;
+		char *buf = malloc(buf_len);
+		size_t buf_offset = 0;
+		size_t bytes_read;
+		while ((bytes_read = read(fd, buf + buf_offset, read_size)) >=
+			   read_size)
+		{
+			buf_len += read_size;
+			buf_offset += read_size;
+			buf = realloc(buf, buf_len);
+		}
+
+		buf[buf_offset + bytes_read] = 0;
+
+		logd("buf:%s", buf);
+
+		assemble_program(buf, &code);
 	}
 	log_multiline_start(&LOG_DEBUG);
 	logd("\n");

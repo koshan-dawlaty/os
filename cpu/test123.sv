@@ -22,7 +22,6 @@ endinterface
 module memory_sim (
 	memory_bus bus,
     output addr_t data_out
-
 );
 
     // addr_t mem[0:1023] = {31'h10841, 31'h21041};
