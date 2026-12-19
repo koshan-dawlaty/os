@@ -66,7 +66,6 @@ START_OBJ=\
 		  $(BIN)/$(ARCHDIR)/$(ARCHDIR_x86)/start.o$(TEST_SUFFIX)
 
 BINARIES=\
-	flashcards$(TEST_SUFFIX) \
 	term$(TEST_SUFFIX) \
 	edit$(TEST_SUFFIX) \
 	overwrite$(TEST_SUFFIX) \
@@ -163,9 +162,6 @@ $(BIN)/explore$(TEST_SUFFIX) : $(OBJS_START_BIN) $(BIN)/explore.o$(TEST_SUFFIX) 
 	@mkdir -p $(BIN)/$(dir $<)
 	$(CXX) -Ttext=0x300000 -o $@ $^ $(CFLAGS) $(UTIL_FLAG) $(CXXFLAGS) -nostdlib -lgcc 
 
-$(BIN)/flashcards$(TEST_SUFFIX) : $(OBJS_START_BIN) $(BIN)/flashcards.o$(TEST_SUFFIX) $(START_OBJ) $(DEPENDENCIES) $(OBJS_END_BIN)
-	@mkdir -p $(BIN)/$(dir $<)
-	$(CC) -Ttext=0x300000 -o $@ $^ $(CFLAGS) $(UTIL_FLAG) -nostdlib -lgcc 
 
 $(BIN)/render_test$(TEST_SUFFIX) : $(OBJS_START_BIN) $(BIN)/render_test.o$(TEST_SUFFIX)  $(START_OBJ) $(DEPENDENCIES)  $(OBJS_END_BIN)
 	@mkdir -p $(BIN)/$(dir $<)
