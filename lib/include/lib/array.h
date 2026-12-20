@@ -89,13 +89,33 @@ u8 array_pop_middle(struct array *array, size_t offset);
  }
  */
 
+typedef struct arr_str
+{
+	char *items;
+	size_t capacity;
+	size_t num;
+} arr_str_t;
+
 #define ARRAY_MACRO_INIT(array)                                                \
 	(array).items = NULL;                                                      \
 	(array).capacity = 0;                                                      \
 	(array).num = 0
 
+static inline arr_str_t arr_str_init()
+{
+	struct arr_str out;
+	ARRAY_MACRO_INIT(out);
+	return out;
+}
+
 /* FIXME: these can maybe be improved by not making them macros, and instead
  * functions that take the size of the type */
+
+#define array_macro_free(array)                                                \
+	do                                                                         \
+	{                                                                          \
+		free((array)->items);                                                  \
+	} while (0)
 
 #define ARRAY_DEFAULT_CAPACITY 2
 #define array_macro_append(array, item)                                        \
