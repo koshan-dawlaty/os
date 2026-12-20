@@ -1,6 +1,6 @@
-#include "lib/log.h"
 #include <lib/array.h>
 #include <lib/assert.h>
+#include <lib/log.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -159,4 +159,45 @@ u8 array_pop_middle(struct array *array, size_t offset)
 
 	array->len--;
 	return retval;
+}
+
+void array_macro_append_impl(void **items, size_t *num, size_t *cap,
+							 size_t item_size, void *item)
+{
+
+	if (*num >= *cap)
+	{
+		if (*cap == 0)
+		{
+			*cap = ARRAY_DEFAULT_CAPACITY;
+		}
+		else
+		{
+			*cap *= 2;
+		}
+		*items = realloc(*items, *cap * item_size);
+	}
+	/* the compiler might not optimize this to one copy for small sizes */
+	memcpy(*items + *num * item_size, item, item_size);
+	(*num)++;
+}
+
+void array_macro_append_buf_impl(void **items, size_t *num, size_t *capacity,
+								 size_t item_size, void *buf, size_t n)
+{
+
+	if (*num + n >= *capacity)
+	{
+		if (*capacity == 0)
+		{
+			*capacity = MAX(ARRAY_DEFAULT_CAPACITY, n);
+		}
+		else
+		{
+			*capacity = (*num + n) * 2;
+		}
+		*items = realloc(*items, *capacity * item_size);
+	}
+	memcpy(*items + *num, buf, n * item_size);
+	*num += n;
 }

@@ -1,3 +1,4 @@
+#include <lib/log.h>
 #include <lib/array.h>
 #include <tests/tests.h>
 

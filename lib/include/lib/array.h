@@ -108,6 +108,15 @@ static inline arr_str_t arr_str_init()
 	return out;
 }
 
+/* maybe dont use this outside of array.h, it is a helper */
+#define ARRAY_MACRO_AS_FUNC_ARGS(array)                                        \
+	(void **)&(array)->items, &(array)->num, &(array)->capacity,               \
+		sizeof(*(array)->items)
+
+void array_macro_append_impl(void **items, size_t *num, size_t *cap,
+							 size_t item_size, void *item);
+void array_macro_append_buf_impl(void **items, size_t *num, size_t *cap,
+								 size_t item_size, void *buf, size_t n);
 /* FIXME: these can maybe be improved by not making them macros, and instead
  * functions that take the size of the type */
 
@@ -118,47 +127,16 @@ static inline arr_str_t arr_str_init()
 	} while (0)
 
 #define ARRAY_DEFAULT_CAPACITY 2
+
 #define array_macro_append(array, item)                                        \
 	do                                                                         \
 	{                                                                          \
-		if ((array)->num >= (array)->capacity)                                 \
-		{                                                                      \
-			if ((array)->capacity == 0)                                        \
-			{                                                                  \
-				(array)->capacity = ARRAY_DEFAULT_CAPACITY;                    \
-			}                                                                  \
-			else                                                               \
-			{                                                                  \
-				(array)->capacity *= 2;                                        \
-			}                                                                  \
-			(array)->items = (typeof(*array.items))realloc(                    \
-				(array)->items,                                                \
-				(array)->capacity * sizeof(*((array)->items)));                \
-		}                                                                      \
-		(array)->items[(array)->num] = item;                                   \
-		(array)->num++;                                                        \
+		typeof(*(array)->items) item_temp = item;                              \
+		array_macro_append_impl(ARRAY_MACRO_AS_FUNC_ARGS(array), &item_temp);  \
 	} while (0)
 
 #define array_macro_append_buf(array, buf, n)                                  \
-	do                                                                         \
-	{                                                                          \
-		if ((array)->num + (n) >= (array)->capacity)                           \
-		{                                                                      \
-			if ((array)->capacity == 0)                                        \
-			{                                                                  \
-				(array)->capacity = MAX(ARRAY_DEFAULT_CAPACITY, n);            \
-			}                                                                  \
-			else                                                               \
-			{                                                                  \
-				(array)->capacity = ((array)->num + n) * 2;                    \
-			}                                                                  \
-			(array)->items = realloc(                                          \
-				(array)->items, (array)->capacity * sizeof(*(array)->items));  \
-		}                                                                      \
-		memcpy((array)->items + (array)->num, buf,                             \
-			   n * sizeof(*(array)->items));                                   \
-		(array)->num += n;                                                     \
-	} while (0)
+	array_macro_append_buf_impl(ARRAY_MACRO_AS_FUNC_ARGS(array), buf, n)
 
 #define array_macro_append_v(array, ...)                                       \
 	do                                                                         \
