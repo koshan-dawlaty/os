@@ -17,9 +17,7 @@ syscall_handler_asm:
 	push %rsp
 
 	mov %rsp, %rdi
-
 	
-	# this will allow the kernel to be preempted, however it may result in alot of race conditions
 	sti
 	call syscall_handler
 

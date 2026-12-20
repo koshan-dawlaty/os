@@ -14,9 +14,11 @@ syscall_handler_asm:
 	push %ebx
 	push %esp
 
-	# this will allow the kernel to be preempted, however it may result in alot of race conditions
+	push %esp
+
 	sti
 	call syscall_handler
+	add $4, %esp
 	add $4, %esp
 
 	pop %ebx
@@ -37,42 +39,23 @@ syscall_handler_asm:
 
 	iret              
 	
-	#push %gs
-	#push %fs
-	#push %es
-	#push %ds
-	#push $(-38)
-	#push %ebp
-	#push %edi
-	#push %esi
-	#push %edx
-	#push %ecx
-	#push %ebx
-	#push %eax
-	#push %esp
+.globl syscall_handler_page_fault_stub
+.type syscall_handler_page_fault_stub, @function
+syscall_handler_page_fault_stub:
+	mov %edi, %esp
+	# add $8, %rsp
 
-	#call syscall_handler
+	pop %ebx
+	pop %ecx
+	pop %edx
+	pop %esi
+	pop %edi
+	pop %ebp
 
-	#add $4, %esp
-	#pop %eax
-	#pop %ebx
-	#pop %ecx
-	#pop %edx
-	#pop %esi
-	#pop %edi
-	#pop %ebp
+	pop %fs
+	pop %gs
+	add $4, %esp
 
-	#add $4, %esp
+	mov $-14, %eax
 
-	#pop %ds
-	#pop %es
-	#pop %fs
-	#pop %gs
-
-
-	#iret              
-
-
-
-switch_tasks_kernel:
-
+	iret

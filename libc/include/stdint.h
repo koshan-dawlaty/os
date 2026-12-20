@@ -11,7 +11,13 @@ typedef unsigned short uint16_t;
 typedef unsigned int uint32_t;
 typedef unsigned long long uint64_t;
 
-typedef unsigned long long uintptr_t;
+#ifdef CONFIG_x86_32
+typedef uint32_t uintptr_t;
+#else
+/* FIXME: should not assume 64 bit */
+typedef uint64_t uintptr_t;
+#endif
+
 typedef long long uintmax_t;
 typedef unsigned long long intmax_t;
 

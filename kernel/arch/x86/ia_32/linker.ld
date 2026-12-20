@@ -48,6 +48,14 @@ SECTIONS
 		PROVIDE(__ctors_end = .);
 	}
 
+    .init_array  ALIGN(4) : AT(ADDR(.init_array) - 0xC0000000)
+    {
+        PROVIDE(__init_array_start = .);
+        KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)))
+        KEEP(*(.init_array))
+        PROVIDE(__init_array_end = .);
+    }
+
 
 	/* .fini_array : ALIGN(8) { */
 	/* 	PROVIDE_HIDDEN(__fini_array_start = .); */

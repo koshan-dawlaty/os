@@ -9,3 +9,7 @@ _start:
 	pop %esi
 	pop %edi
 	call main
+
+	mov %eax, %edi
+	call exit
+	hlt
