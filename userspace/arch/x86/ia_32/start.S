@@ -10,6 +10,6 @@ _start:
 	pop %edi
 	call main
 
-	mov %eax, %edi
+	push %eax
 	call exit
 	hlt

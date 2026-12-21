@@ -47,4 +47,6 @@ int main(int argc, char **argv)
 	buf[buf_offset + bytes_read] = 0;
 	printf("%s", buf);
 	close(fd);
+
+	return 0;
 }

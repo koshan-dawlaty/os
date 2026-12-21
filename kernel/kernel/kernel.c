@@ -323,7 +323,7 @@ void kmain()
 	/* init_program = "/bin/userspace_tests"; */
 	init_program = "/bin/wm";
 	/* init_program = "/bin/asm"; */
-	/* init_program = "/bin/ls"; */
+	/* init_program = "/bin/cat"; */
 	/* execv("/bin/wm", (char *[]){"wm", NULL}); */
 	/* execv("/bin/cat", (char *[]){"/bin/cat", "one", NULL}); */
 	int err = execv(init_program, init_program_args);

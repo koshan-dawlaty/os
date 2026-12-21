@@ -1,3 +1,4 @@
+#include "kernel/preempt.h"
 #include "lib/log.h"
 #include "memory/paging_flags.h"
 #include "memory/paging_internal.h"
@@ -83,16 +84,19 @@ struct pagedir *new_pagedir()
 
 void load_pgdir(struct pagedir *d)
 {
+	preempt_disable();
 	/* unsigned long cr3; */
 	/* __asm__ volatile("mov %%cr3, %0" : "=r"(cr3)); */
 	/* printf("VIRTUAL ADDRESS:%p\n", d->pgdir_virtual); */
 
 	__asm__ volatile("mov %0, %%cr3" : : "r"(d->pgdir));
 
+
 	// probably useless
 	/* flush_tlb_full(); */
 
 	current_pagedir = d;
+	preempt_enable();
 }
 
 void init_paging()

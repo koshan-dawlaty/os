@@ -58,7 +58,7 @@ void *get_physaddr(void *virtualaddr)
 
 void flush_tlb_full()
 {
-	unsigned long cr3;
+	u32 cr3;
 	__asm__ volatile("mov %%cr3, %0" : "=r"(cr3));
 	__asm__ volatile("mov %0, %%cr3" : : "r"(cr3));
 }
@@ -129,10 +129,6 @@ void write_pagedir(struct pagedir *pgdir, void *physaddr, void *virtualaddr,
 
 	table_entry table_entry = pt[ptindex];
 
-	/* printf("mapping at dir index: %p, table index: %p\n", pdindex,
-	 * ptindex);
-	 */
-
 	if ((table_entry & 0x1) != 0)
 	{
 		/* printf("mapping already present\n"); */
@@ -152,41 +148,16 @@ void write_pagedir(struct pagedir *pgdir, void *physaddr, void *virtualaddr,
 
 void write_kernel_page_tables(struct pagedir *pgdir)
 {
-	directory_entry *kernel_dir = (directory_entry *)DIRECTORY_ADDR;
-
-	directory_entry *other_dir = (directory_entry *)pgdir->pgdir_virtual;
-	/* printf("other dir:%p\n", other_dir); */
-	/* printf("kernel dir:%p\n", kernel_dir); */
-
-	for (uint32_t i = 0xC0000000; i < 0xFFC00000; i += 4096 * 1024)
+	const size_t dir_size = PAGE_SIZE * 1024;
+	for (uint32_t i = 0xC0000000 / dir_size; i < 0xFFC00000 / dir_size; i++)
 	{
 
-		uint32_t index = i >> 22;
-
-		/* printf("%d\n", index); */
-		directory_entry direntry = kernel_dir[index];
+		directory_entry direntry = init_pgdir.pgdir_virtual[i];
 		if (!((direntry & 1) == 0))
 		{
-			/* printf("i:%p, index:%p\n", i, index); */
-			/* printf("kernel:%p other:%p\n", kernel_dir[index],
-			 * other_dir[index]); */
-
-			/* printf("i:%p, index:%d\n", i, index); */
-			/* printf("i:%p, index:%d\n", i, i >> 22); */
-			/* printf("kernel dir: %p\n", i); */
-
-			other_dir[index] = kernel_dir[index];
-
-			/* printf("kernel after:  %p\n", kernel_dir[index]); */
-			/* other_dir[index] = 0x12345; */
+			pgdir->pgdir_virtual[i] = init_pgdir.pgdir_virtual[i];
 		}
 	}
 
 	flush_tlb_full();
-
-	/* other_dir[1023] = */
-	/*     (uint32_t)get_physaddr(other_dir) | PAGING_WRITEABLE |
-	 * PAGING_PRESENT; */
-
-	/* printf("end\n"); */
 }

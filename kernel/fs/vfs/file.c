@@ -44,7 +44,6 @@ void fdlist_free(struct fdlist *list)
 	{
 		if (list->files[i] != NULL)
 		{
-
 			file_put(list->files[i]);
 		}
 	}
