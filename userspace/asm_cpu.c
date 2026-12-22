@@ -68,7 +68,6 @@ const struct asm_instruction *lookup_instruction(const char *opcode_str)
 {
 	for (size_t i = 0; i < sizeof(instructions) / sizeof(instructions[0]); i++)
 	{
-		logd("have %s, looking at %s", opcode_str, instructions[i].opcode_str);
 		if (!strcmp(instructions[i].opcode_str, opcode_str))
 		{
 			return &instructions[i];
@@ -149,7 +148,7 @@ void asm_append_reg_instruction(struct asm_code *code, u8 opcode, u8 reg1,
 								u8 reg2, u8 reg3)
 {
 	u32 instruction = opcode | (reg1 << 6) | (reg2 << 11) | (reg3 << 16);
-	array_macro_append_v(code, instruction);
+	array_macro_append(code, instruction);
 }
 
 void asm_append_imm_instruction(struct asm_code *code, u8 opcode, u8 dest,
@@ -157,7 +156,7 @@ void asm_append_imm_instruction(struct asm_code *code, u8 opcode, u8 dest,
 {
 	u32 instruction =
 		(opcode) | ((src) << 6) | ((dest) << 11) | (immediate << 16);
-	array_macro_append_v(code, instruction);
+	array_macro_append(code, instruction);
 }
 
 size_t skip_spaces(const char *str)
@@ -259,6 +258,19 @@ void assemble_program(const char *str, struct asm_code *code)
 	}
 }
 
+void log_program(struct asm_code *code, struct log_level *level)
+{
+	log_multiline_start(level);
+	log_level(*level, "\n");
+	for (size_t i = 0; i < code->num; i++)
+	{
+		log_level(*level, "%p\n", code->items[i]);
+	}
+	log_level(*level, "\n");
+	log_multiline_end(&LOG_DEBUG);
+	
+}
+
 int main(int argc, char *argv[])
 {
 
@@ -293,17 +305,8 @@ int main(int argc, char *argv[])
 
 		buf[buf_offset + bytes_read] = 0;
 
-		logd("buf:%s", buf);
-
 		assemble_program(buf, &code);
 	}
-	log_multiline_start(&LOG_DEBUG);
-	logd("\n");
-	for (size_t i = 0; i < code.num; i++)
-	{
-		logd("%p\n", code.items[i]);
-	}
-	logd("\n");
-	log_multiline_end(&LOG_DEBUG);
+	log_program(&code, &LOG_INFO);
 	return 0;
 }

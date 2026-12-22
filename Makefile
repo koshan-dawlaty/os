@@ -102,7 +102,7 @@ kernel: headers lib libc
 sdl-host: export CONFIG_HOST_SDL=1 
 sdl-host: CC=gcc
 sdl-host: CXX=g++
-sdl-host: CFLAGS=-isystem=/usr/include -DCONFIG_HOST_SDL -Wl,--noinhibit-exec -no-pie -g  -fno-stack-protector $(CONFIG_FLAGS)
+sdl-host: CFLAGS=-isystem=/usr/include -DCONFIG_HOST_SDL -Wl,--noinhibit-exec -no-pie -g  -fno-stack-protector $(CONFIG_FLAGS) -mno-sse2
 sdl-host: lib libc userspace
 
 
