@@ -158,12 +158,14 @@ void editor_buffer_redraw(struct editor_buffer *buffer, struct framebuffer *fb,
 				(line_num_offset - (line_len * font->header.width)),
 				y * font->header.height);
 
+			size_t tab_offset = 0;
+
 			for (size_t x = 0; x < row->characters.len; x++)
 			{
 				char c = ((char *)row->characters.data)[x];
 
-				size_t real_x =
-					line_num_offset + x_pos + ((x + 1) * font->header.width);
+				size_t real_x = line_num_offset + x_pos +
+								((x + 1 + tab_offset * 4) * font->header.width);
 				size_t real_y = y_pos + (y * font->header.height);
 				framebuffer_draw_char(fb, font, c, real_x, real_y);
 			}
@@ -328,25 +330,33 @@ void set_filename(struct editor_buffer *buffer)
 
 void insert_char(char c, struct editor_buffer *buffer)
 {
-	if (c == '\b')
+	switch (c)
 	{
+	case '\b':
 		editor_buffer_delete_cursor(buffer);
+		framebuffer_draw_rect(&client.fb, 0, 0, client.fb.width,
+							  client.fb.height, 0);
+		editor_buffer_redraw(buffer, &client.fb, 0, 0);
+		break;
+	case '\t':
+		for (size_t i = 0; i < 4; i++)
+		{
+			editor_buffer_insert_cursor(buffer, ' ');
+		}
 
 		framebuffer_draw_rect(&client.fb, 0, 0, client.fb.width,
 							  client.fb.height, 0);
 		editor_buffer_redraw(buffer, &client.fb, 0, 0);
-	}
-	else if (c == '\n')
-	{
+
+		break;
+	case '\n':
 		editor_buffer_insert_newline_cursor(buffer);
 		framebuffer_draw_rect(&client.fb, 0, 0, client.fb.width,
 							  client.fb.height, 0);
 		editor_buffer_redraw(buffer, &client.fb, 0, 0);
-	}
-	else
-	{
+		break;
+	default:
 		editor_buffer_insert_cursor(buffer, c);
-
 		framebuffer_draw_rect(&client.fb, 0, 0, client.fb.width,
 							  client.fb.height, 0);
 		editor_buffer_redraw(buffer, &client.fb, 0, 0);
