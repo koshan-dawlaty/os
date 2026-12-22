@@ -51,7 +51,8 @@ TEST(pio_write, {
 })
 */
 
-TEST(pio_high_lba, {
+TEST(pio_high_lba)
+{
 	init_pio_tests();
 
 	size_t sectors = 2;
@@ -83,4 +84,6 @@ TEST(pio_high_lba, {
 	free(buffer);
 	free(result_buffer);
 	free(inital_content);
-});
+
+	TEST_OK();
+}

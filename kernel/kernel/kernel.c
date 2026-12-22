@@ -320,8 +320,8 @@ void kmain()
 #else
 	/* init_program = "/bin/compiler"; */
 	/* init_program = "/bin/codegen_tests"; */
-	/* init_program = "/bin/userspace_tests"; */
-	init_program = "/bin/wm";
+	init_program = "/bin/userspace_tests";
+	/* init_program = "/bin/wm"; */
 	/* init_program = "/bin/ls"; */
 	/* init_program = "/bin/asm"; */
 	/* init_program = "/bin/cat"; */

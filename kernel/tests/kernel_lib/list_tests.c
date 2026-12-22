@@ -20,7 +20,8 @@ struct list2c_tester *alloc_tester(int num)
 	return out;
 }
 
-TEST(list2c_test_push_pop, {
+TEST(list2c_test_push_pop)
+{
 	LIST_INIT_HEAD(head);
 
 	list_push(&alloc_tester(1)->list, &head);
@@ -44,9 +45,11 @@ TEST(list2c_test_push_pop, {
 	LIST2C_TESTER_CHECK(three, 3)
 	LIST2C_TESTER_CHECK(two, 2)
 	LIST2C_TESTER_CHECK(one, 1)
-})
+	TEST_OK();
+}
 
-TEST(list2c_pop_empty, {
+TEST(list2c_pop_empty)
+{
 	LIST_INIT_HEAD(head);
 	struct list *should_be_null = list_pop(&head);
 	ASSERT_EQ(should_be_null, NULL, "pop on empty list is not null");
@@ -58,4 +61,5 @@ TEST(list2c_pop_empty, {
 	should_be_null = list_pop(&head);
 	ASSERT_EQ(should_be_null, NULL,
 			  "pop on empty list after operation is not null");
-})
+	TEST_OK();
+}

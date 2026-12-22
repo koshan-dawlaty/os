@@ -1,8 +1,9 @@
-#include <lib/log.h>
 #include <lib/array.h>
+#include <lib/log.h>
 #include <tests/tests.h>
 
-TEST(array_basic, {
+TEST(array_basic)
+{
 	struct array a = ARRAY_INIT();
 	const char *str1 = "abc";
 	const char *str2 = "123";
@@ -17,7 +18,8 @@ TEST(array_basic, {
 	ASSERT_EQ_STR(result1, str1, "%s != %s", result1, str1);
 	ASSERT_EQ_STR(result2, str2, "%s != %s", result2, str2);
 	ASSERT_EQ_STR(result3, str3, "%s != %s", result3, str3);
-})
+	TEST_OK();
+}
 
 struct test_array
 {
@@ -26,7 +28,8 @@ struct test_array
 	size_t capacity;
 };
 
-TEST(array_macro_basic, {
+TEST(array_macro_basic)
+{
 	struct test_array array = {0};
 	for (size_t i = 0; i < 10; i++)
 	{
@@ -44,13 +47,16 @@ TEST(array_macro_basic, {
 		ASSERT_EQ(num, i);
 	}
 	ASSERT_EQ(array.num, 0);
-})
+	TEST_OK();
+}
 
-TEST(array_macro_append_v, {
+TEST(array_macro_append_v)
+{
 	struct test_array array = {0};
 	array_macro_append_v(&array, 123, 456, 789, 0);
 	ASSERT_EQ(array.items[0], 123);
 	ASSERT_EQ(array.items[1], 456);
 	ASSERT_EQ(array.items[2], 789);
 	ASSERT_EQ(array.items[3], 0);
-})
+	TEST_OK();
+}

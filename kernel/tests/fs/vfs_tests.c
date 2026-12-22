@@ -11,7 +11,8 @@
 #include <unistd.h>
 #include <vfs.h>
 
-TEST(vfs_basic, {
+TEST(vfs_basic)
+{
 	size_t size = 1000;
 	char *buf = malloc(size);
 	for (size_t i = 0; i < size; i++)
@@ -39,9 +40,11 @@ TEST(vfs_basic, {
 	free(buf);
 
 	close(fd);
-})
+	TEST_OK();
+}
 
-TEST(vfs_create_basic, {
+TEST(vfs_create_basic)
+{
 	char *pathname = "/testfile1234";
 	creat(pathname, 0);
 	int fd = open(pathname, 0);
@@ -51,9 +54,11 @@ TEST(vfs_create_basic, {
 	}
 
 	close(fd);
-})
+	TEST_OK();
+}
 
-TEST(vfs_create, {
+TEST(vfs_create)
+{
 	size_t name_len = 2;
 	char *name = malloc(name_len);
 	name[0] = 'a';
@@ -87,9 +92,11 @@ TEST(vfs_create, {
 
 		close(fd);
 	}
-})
+	TEST_OK();
+}
 
-TEST(vfs_create_dir, {
+TEST(vfs_create_dir)
+{
 	char *path = "/dir/testfile";
 	creat(path, 0);
 	int fd1 = open(path, 0);
@@ -97,9 +104,11 @@ TEST(vfs_create_dir, {
 	ASSERT_GE(fd1, 0, "invalid fd:%d", fd1);
 
 	close(fd1);
-})
+	TEST_OK();
+}
 
-TEST(vfs_create_delete_dir, {
+TEST(vfs_create_delete_dir)
+{
 	char *testfile = "/three";
 	creat(testfile, 0);
 	int fd1 = open(testfile, 0);
@@ -116,14 +125,18 @@ TEST(vfs_create_delete_dir, {
 	close(fd1);
 	close(fd2);
 	close(fd3);
-})
+	TEST_OK();
+}
 
-TEST(vfs_doesnot_exist, {
+TEST(vfs_doesnot_exist)
+{
 	int fd = open("/doesnotexist", 0);
 	ASSERT_LT(fd, 0, "fd for nonexistant file is %d", fd);
-});
+	TEST_OK();
+}
 
-TEST(stdlib_FILE, {
+TEST(stdlib_FILE)
+{
 	char *testfile = "/testfile12345678";
 	creat(testfile, 0);
 
@@ -152,12 +165,13 @@ TEST(stdlib_FILE, {
 					  write_buf[i]);
 		}
 	}
-})
+	TEST_OK();
+}
 
 /* TODO: this should be in the test vfs_read_dir_dots, but there is an issue
  * with the test macro that prevents it from being there */
 char *vfs_read_dir_dots_expected[] = {".", ".."};
-TEST(vfs_read_dir_dots, {
+TEST(vfs_read_dir_dots) {
 	int fd;
 	struct file *f = open_file("/", O_DIRECTORY, &fd);
 
@@ -176,10 +190,12 @@ TEST(vfs_read_dir_dots, {
 		ASSERT_EQ_STR(name, expected_name, "read dir name as:%s expected:%s",
 					  name, expected_name)
 	}
-})
+	TEST_OK();
+}
 
 char *vfs_create_read_dir_expected[] = {".", "..", "testfile"};
-TEST(vfs_create_read_dir, {
+TEST(vfs_create_read_dir)
+{
 	mkdir("/testdirfortest", 0);
 	int fd;
 	struct file *f = open_file("/testdirfortest", O_DIRECTORY, &fd);
@@ -199,9 +215,11 @@ TEST(vfs_create_read_dir, {
 		ASSERT_EQ_STR(name, expected_name, "read dir name as:%s expected:%s",
 					  name, expected_name)
 	}
-})
+	TEST_OK();
+}
 
-TEST(vfs_create_readdir, {
+TEST(vfs_create_readdir)
+{
 	/* TODO: could use a macro for concatenating strings, or define dirname, and
 	   name variables as macros, and use string literal concatenating */
 	const char *dirname = "dirtest123";
@@ -229,9 +247,11 @@ TEST(vfs_create_readdir, {
 		const char *str = buf[i].d_name;
 		ASSERT_NONULL(str, "element name in buffer should not be null");
 	}
-})
+	TEST_OK();
+}
 
-TEST(vfs_dir_dot_dot_on_root_is_root, {
+TEST(vfs_dir_dot_dot_on_root_is_root)
+{
 	int fd = open("/../../../../../one", O_RDONLY);
 	ASSERT_GE(fd, 0, "file descriptor should be valid");
 
@@ -243,9 +263,11 @@ TEST(vfs_dir_dot_dot_on_root_is_root, {
 	ASSERT_EQ_STR(buf, expected, "%s != %s", buf, expected);
 
 	close(fd);
-})
+	TEST_OK();
+}
 
-TEST(vfs_dir_dot_dot_on_dir, {
+TEST(vfs_dir_dot_dot_on_dir)
+{
 	int fd = open("/dir/../dir/../dir/../dir/../one", O_RDONLY);
 	ASSERT_GE(fd, 0, "file descriptor should be valid");
 	char *buf = malloc(100);
@@ -256,17 +278,21 @@ TEST(vfs_dir_dot_dot_on_dir, {
 	ASSERT_EQ_STR(buf, expected, "%s != %s", buf, expected);
 
 	close(fd);
-})
+	TEST_OK();
+}
 
-TEST(vfs_mkdir, {
+TEST(vfs_mkdir)
+{
 	mkdir("test1234567", 0);
 	creat("test1234567/file", 0);
 	int fd = open("/test1234567/file", 0);
 	ASSERT_GE(fd, 0);
 	close(fd);
-})
+	TEST_OK();
+}
 
-TEST(vfs_mkdir_ls_empty, {
+TEST(vfs_mkdir_ls_empty)
+{
 	mkdir("ls_emtpy_test_dir", 0);
 	int fd;
 	struct file *dir = open_file("ls_emtpy_test_dir", O_DIRECTORY, &fd);
@@ -275,9 +301,11 @@ TEST(vfs_mkdir_ls_empty, {
 	read_dir(dir, buf, 2);
 	ASSERT_EQ_STR(buf[0].d_name, ".");
 	ASSERT_EQ_STR(buf[1].d_name, "..");
-})
+	TEST_OK();
+}
 
-TEST(vfs_file_permissions, {
+TEST(vfs_file_permissions)
+{
 	int write_only = open("/one", O_WRONLY);
 	char *buf = malloc(100);
 	int err = read(write_only, buf, 100);
@@ -287,9 +315,11 @@ TEST(vfs_file_permissions, {
 	err = write(read_only, buf, 100);
 	ASSERT_EQ(-err, EACCES, "writing to a RDONLY file should not work")
 	close(read_only);
-})
+	TEST_OK();
+}
 
-TEST(vfs_dentry_get_pathname, {
+TEST(vfs_dentry_get_pathname)
+{
 	const char *pathname = "/dir/other-dir/file.txt";
 	struct dentry *entry = lookup_path(pathname, PATHNAME_LOOKUP_FIND);
 	ASSERT_NOERR(entry);
@@ -298,4 +328,5 @@ TEST(vfs_dentry_get_pathname, {
 	dentry_get_pathname(entry, buf, 100);
 
 	ASSERT_EQ_STR(pathname, buf);
-})
+	TEST_OK();
+}

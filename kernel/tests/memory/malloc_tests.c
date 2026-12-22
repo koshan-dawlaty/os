@@ -5,7 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-TEST(malloc_test_basic, {
+TEST(malloc_test_basic)
+{
 	/* printf("test\n"); */
 	int *one = malloc(12);
 	*one = 12345;
@@ -22,7 +23,8 @@ TEST(malloc_test_basic, {
 			  "malloc should return the same pointer after an allocation and a "
 			  "free %p, %p",
 			  one, two);
-})
+	TEST_OK();
+}
 
 test_result *malloc_test_multiple(size_t size, int amount)
 {
@@ -52,7 +54,8 @@ test_result *malloc_test_multiple(size_t size, int amount)
 	SUCCEED_TEST("");
 }
 
-TEST(malloc_test_diffrent_addrs, {
+TEST(malloc_test_diffrent_addrs)
+{
 	int *one = malloc(10);
 	int *two = malloc(10);
 
@@ -61,7 +64,8 @@ TEST(malloc_test_diffrent_addrs, {
 
 	free(one);
 	free(two);
-})
+	TEST_OK();
+}
 
 test_result *malloc_test_big_test()
 {
@@ -91,7 +95,8 @@ test_result *malloc_test_big_test()
 	return new_test_result(0, "");
 }
 
-TEST(malloc_test_big2, {
+TEST(malloc_test_big2)
+{
 	int *one = malloc(4096);
 	*one = 1;
 	ASSERT_EQ(*one, 1);
@@ -109,7 +114,16 @@ TEST(malloc_test_big2, {
 
 	free(two);
 	free(three);
-})
+	TEST_OK();
+}
 
-TEST(malloc_test_multiple_small, { malloc_test_multiple(10, 10); })
-TEST(malloc_test_multiple_large, { malloc_test_multiple(4096, 3); })
+TEST(malloc_test_multiple_small)
+{
+	malloc_test_multiple(10, 10);
+	TEST_OK();
+}
+TEST(malloc_test_multiple_large)
+{
+	malloc_test_multiple(4096, 3);
+	TEST_OK();
+}

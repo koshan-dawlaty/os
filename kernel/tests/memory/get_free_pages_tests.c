@@ -5,8 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-
-TEST(get_free_pages_test_basic, {
+TEST(get_free_pages_test_basic)
+{
 	int *one = get_free_pages(1);
 	int *two = get_free_pages(1);
 	int *three = get_free_pages(1);
@@ -24,9 +24,11 @@ TEST(get_free_pages_test_basic, {
 	free_pages(one, 1);
 	free_pages(two, 1);
 	free_pages(three, 1);
-})
+	TEST_OK();
+}
 
-TEST(get_free_pages_test_multiple, {
+TEST(get_free_pages_test_multiple)
+{
 	int amount = 10;
 	int size = 1;
 	int **ptrs = malloc(amount * sizeof(void *));
@@ -47,4 +49,5 @@ TEST(get_free_pages_test_multiple, {
 		free_pages(ptrs[i], size);
 	}
 	return new_test_result(0, "");
-})
+	TEST_OK();
+}

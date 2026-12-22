@@ -13,7 +13,8 @@ void __constructor init_ramdisk_tests()
 	test_ramdisk = new_ramdisk();
 }
 
-TEST(ramdisk_read_small, {
+TEST(ramdisk_read_small)
+{
 	size_t size = 400;
 	size_t offset = 100;
 	u8 *buf = malloc(size);
@@ -37,9 +38,11 @@ TEST(ramdisk_read_small, {
 
 	free(buf);
 	free(read_buf);
-})
+	TEST_OK();
+}
 
-TEST(ramdisk_read_medium, {
+TEST(ramdisk_read_medium)
+{
 	size_t size = 300;
 	size_t offset = 8093;
 	u8 *buf = malloc(size);
@@ -63,9 +66,11 @@ TEST(ramdisk_read_medium, {
 
 	free(buf);
 	free(read_buf);
-})
+	TEST_OK();
+}
 
-TEST(ramdisk_read_large, {
+TEST(ramdisk_read_large)
+{
 	size_t size = 8000;
 	size_t offset = 8093;
 	u8 *buf = malloc(size);
@@ -89,9 +94,11 @@ TEST(ramdisk_read_large, {
 
 	free(buf);
 	free(read_buf);
-})
+	TEST_OK();
+}
 
-TEST(ramdisk_read_aligned, {
+TEST(ramdisk_read_aligned)
+{
 	size_t size = 4096;
 	size_t offset = 8192;
 	u8 *buf = malloc(size);
@@ -115,4 +122,5 @@ TEST(ramdisk_read_aligned, {
 
 	free(buf);
 	free(read_buf);
-})
+	TEST_OK();
+}

@@ -1,5 +1,5 @@
-#include "lib/assert.h"
-#include "lib/list.h"
+#include <lib/assert.h>
+#include <lib/list.h>
 #include <container_of.h>
 #include <lib/lru.h>
 #include <stdio.h>
@@ -29,7 +29,7 @@ bool compare_test_lru(struct lru_entry *entry, void *parameter)
 	return test->data == (int)(ptr_t)parameter;
 }
 
-TEST(lru_test_basic, {
+TEST(lru_test_basic) {
 	struct lru_test *one = new_lru_test(1);
 	struct lru_test *two = new_lru_test(2);
 	struct lru_test *three = new_lru_test(3);
@@ -55,9 +55,11 @@ TEST(lru_test_basic, {
 
 	ASSERT_EQ(lru_get(head, compare_test_lru, (void *)0), NULL,
 			  "non existant value should return null");
-})
+	TEST_OK();
+}
 
-TEST(lru_test2, {
+TEST(lru_test2)
+{
 	struct lru_test *one = new_lru_test(1);
 	struct lru_test *two = new_lru_test(2);
 	struct lru_test *three = new_lru_test(3);
@@ -121,4 +123,5 @@ TEST(lru_test2, {
 
 		i++;
 	}
-})
+	TEST_OK();
+}

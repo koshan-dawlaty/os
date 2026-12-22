@@ -44,10 +44,12 @@ struct test_result *test_codegen_program(const char *program_str, int expected)
 }
 
 #define TEST_CODEGEN_EXPR(name, expr, expected)                                \
-	TEST(name, {                                                               \
+	TEST(name)                                                                 \
+	{                                                                          \
 		return test_codegen_program("int main() { return" expr ";}",           \
 									expected);                                 \
-	})
+		TEST_OK();                                                             \
+	}
 
 TEST_CODEGEN_EXPR(test_codegen_expr1, "1 + 1", 2);
 TEST_CODEGEN_EXPR(test_codegen_expr2, "2 + 3 * 4 - 6 * 2 + 5", 7);
@@ -59,7 +61,11 @@ TEST_CODEGEN_EXPR(test_codegen_expr3,
 				  341);
 
 #define TEST_CODEGEN(name, program, expected)                                  \
-	TEST(name, { return test_codegen_program(program, expected); })
+	TEST(name)                                                                 \
+	{                                                                          \
+		return test_codegen_program(program, expected);                        \
+		TEST_OK();                                                             \
+	}
 
 // clang-format off
 TEST_CODEGEN(codegen_test_vars, MACRO_STR(int main() {

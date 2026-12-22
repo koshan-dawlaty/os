@@ -150,14 +150,11 @@ void tests_run_input(struct test_input *input);
  */
 #define TEST_OK() return new_test_result(false, "");
 
-#define TEST(name, body, ...)                                                  \
-	test_result *name##_test()                                                 \
-	{                                                                          \
+#define TEST(name)                                                       \
                                                                                \
-		body TEST_OK()                                                         \
-	}                                                                          \
-                                                                               \
+	test_result *name##_test();                                                \
 	struct test name##_test_var __section("test_vars") = {name##_test,         \
-														  MACRO_STR(name)};
+														  MACRO_STR(name)};    \
+	test_result *name##_test()                                                 \
 
 #endif
