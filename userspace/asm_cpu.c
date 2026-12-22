@@ -3,6 +3,7 @@
 #include <lib/array.h>
 #include <lib/assert.h>
 #include <lib/log.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -268,7 +269,6 @@ void log_program(struct asm_code *code, struct log_level *level)
 	}
 	log_level(*level, "\n");
 	log_multiline_end(&LOG_DEBUG);
-	
 }
 
 int main(int argc, char *argv[])
@@ -306,6 +306,18 @@ int main(int argc, char *argv[])
 		buf[buf_offset + bytes_read] = 0;
 
 		assemble_program(buf, &code);
+		if (argc > 2)
+		{
+			int output = open(argv[2], O_RDWR);
+			for (size_t i = 0; i < code.num; i++)
+			{
+				char num_str[9] = {};
+				int len = snprintf(num_str, sizeof(num_str), "%x\n", code.items[i]);
+				logd("writing %s, %d bytes", num_str, len);
+				write(output, num_str, len);
+			}
+			write(output, 0, 1);
+		}
 	}
 	log_program(&code, &LOG_INFO);
 	return 0;

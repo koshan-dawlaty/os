@@ -146,6 +146,12 @@ userspace-headers:
 # 	done
 
 
+cpu-asm: sdl-host
+	./fs_root/bin/asm cpu/program.asm cpu/program.hex
+	cat cpu/program.hex
+	cd cpu && make
+
+
 qemu : $(ISO)
 	rm -f build/qemu.img
 	./build/get-ext2-image.sh "build/qemu.img" $(FS_ROOT)

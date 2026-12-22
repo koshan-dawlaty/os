@@ -319,11 +319,10 @@ typedef enum logic [4:0] {
     MEMORY_STORE_WRITE
 } instruction_state_t;
 
-module test123;
+module test123(input clk);
 
     reg_num_t reg_num;
     logic should_write;
-    logic clk = 0;
     reg_t data_in;
     wire reg_t data_out;
     registers registers (.*);

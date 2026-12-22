@@ -368,7 +368,7 @@ that they will not work because the bootstrap has not initialized them
 
 	buf[out_len] = 0;
 
-	return 0;
+	return out_len;
 }
 
 int snprintf(char *buf, size_t n, const char *format, ...)
@@ -376,11 +376,11 @@ int snprintf(char *buf, size_t n, const char *format, ...)
 	va_list parameters;
 	va_start(parameters, format);
 
-	vsnprintf(buf, n, format, parameters);
+	int retval = vsnprintf(buf, n, format, parameters);
 
 	va_end(parameters);
 
-	return 1;
+	return retval;
 }
 
 char *rprintf(char *format, ...)
