@@ -441,7 +441,6 @@ void remove_task(struct task *task)
 void task_remove_free(struct task *task)
 {
 	preempt_disable();
-	logd("freeing %s", task->name);
 	remove_task_sched_queue(task);
 	free_task(task);
 	remove_task_load(task);

@@ -251,3 +251,14 @@ void list_add_before(struct list *new, struct list *other)
 	new->next = other;
 	temp->next = new;
 }
+
+void hlist_push(struct hlist_head *head, struct hlist *list)
+{
+	struct hlist *temp = head->first;
+	head->first = list;
+	if (temp != NULL)
+	{
+		list->prev = NULL;
+		list->next = temp;
+	}
+}

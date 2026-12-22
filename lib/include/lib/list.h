@@ -99,4 +99,30 @@ void list_add_before(struct list *new, struct list *other);
 	for (pos = (head)->next, prev = (head)->next; prev->next != (head);        \
 		 pos = prev->next, prev = prev->next)
 
+struct hlist
+{
+	struct hlist *next, *prev;
+};
+
+struct hlist_head
+{
+	struct hlist *first;
+};
+
+#define HLIST_INIT()                                                           \
+	(struct hlist)                                                             \
+	{                                                                          \
+		NULL, NULL                                                             \
+	}
+
+#define HLIST_HEAD_INIT()                                                      \
+	(struct hlist_head)                                                        \
+	{                                                                          \
+		NULL                                                                   \
+	}
+
+void hlist_push(struct hlist_head *head, struct hlist *list);
+
+#define hlist_for_each(pos, head) for (pos = (head).first; pos; pos = (pos)->next)
+
 #endif

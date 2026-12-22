@@ -50,7 +50,6 @@ static struct addr_space_page *addr_space_page_alloc(void *addr,
 
 void addr_space_free(struct addr_space *a)
 {
-	logd("freeing addr space with dir %p", a->dir->pgdir);
 
 	struct addr_space_page *prev = NULL;
 
