@@ -111,7 +111,7 @@ struct task
 
 	/* the stack pointer before the call instruction in the syscall handler */
 	void *user_syscall_start_stack;
-};
+} ;
 
 void switch_tasks();
 

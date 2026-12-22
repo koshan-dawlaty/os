@@ -1,9 +1,9 @@
-#include "compiler.h"
-#include "kernel/paging.h"
-#include "kernel/utils.h"
-#include "lib/assert.h"
-#include "lib/log.h"
-#include "memory/paging_flags.h"
+#include <compiler.h>
+#include <kernel/paging.h>
+#include <kernel/utils.h>
+#include <lib/assert.h>
+#include <lib/log.h>
+#include <memory/paging_flags.h>
 #include <kernel/multiboot.h>
 #include <memory/get_free_pages.h>
 #include <stddef.h>
@@ -96,11 +96,8 @@ void phys_pages_init(struct memory_region *regions, size_t len)
 
 		size_t bitmap_size = (m.len / PAGE_SIZE) / 8;
 		size_t num_pages = (bitmap_size / PAGE_SIZE) + 1;
-		logd("m.start:%p", m.start);
-		logd("m.len:%p", m.len);
 
 		void *virtual = get_free_pages_unmmaped(num_pages, &gfp_kernel_zone);
-		logd("virutal:%p", virtual);
 		for (size_t j = 0; j < num_pages; j++)
 		{
 			map_page(m.start + (j * PAGE_SIZE), virtual + (j * PAGE_SIZE),
@@ -135,7 +132,6 @@ void *get_free_phys_pages(size_t num)
 			if (((bitmap.bitmap_virtual[i / 8] >> (i % 8)) & 1) ==
 				REGION_BITMAP_FREE)
 			{
-				/* logd("found free at:%d", i); */
 				if (consecutive == 0)
 				{
 					consecutive_start = i;
@@ -159,7 +155,6 @@ void *get_free_phys_pages(size_t num)
 	return NULL;
 
 have_page:;
-	/* logd("allocating at:%d", consecutive_start); */
 	for (size_t j = consecutive_start; j < num + i; j++)
 	{
 		bitmap.bitmap_virtual[j / 8] |= (1 << (j % 8));

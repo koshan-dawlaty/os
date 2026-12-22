@@ -10,12 +10,6 @@
 
 int main(int argc, char **argv)
 {
-
-	/* printf("%p\n", malloc(4095)); */
-	/* printf("%p\n", malloc(4095)); */
-
-	/* exit(0); */
-
 	const char *path = ".";
 	if (argc >= 2)
 	{

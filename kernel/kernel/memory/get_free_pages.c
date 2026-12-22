@@ -146,7 +146,6 @@ void free_pages_bitmap(void *addr, size_t amount, struct memory_zone *z)
 		void *ptr = (void *)(addr + (i * PAGE_SIZE));
 		void *physaddr = get_physaddr(ptr);
 		free_phys_pages(physaddr, 1);
-		/* TODO: FIXME: this seemed to be causing issues with the tests */
 		unmap_page(ptr);
 	}
 	spinlock_unlock(&z->lock);
@@ -314,7 +313,7 @@ void free_pages_tree(void *addr, size_t amount, struct memory_zone *z)
 		/* TODO: this sometimes seems to happen when it is not an invalid page,
 		 * it might be due to the page allocation zone in malloc changing from a
 		 * bitmap one to a tree one */
-		/* loge("possible double free_pages_tree for addr:%p", addr); */
+		loge("possible double free_pages_tree for addr:%p", addr);
 		/* stacktrace_log(); */
 		return;
 	}

@@ -123,7 +123,7 @@ void write_pagedir(struct pagedir *pgdir, void *physaddr, void *virtualaddr,
 
 		void *pg_virtual = get_virtual_addr(page);
 
-		bzero(pg_virtual, PAGE_SIZE);
+		/* bzero(pg_virtual, PAGE_SIZE); */
 
 		pml4[pml4_index] = (u64)page | 0x3 | flags;
 	}
@@ -138,7 +138,7 @@ void write_pagedir(struct pagedir *pgdir, void *physaddr, void *virtualaddr,
 	{
 		void *page = get_free_phys_page();
 		void *pg_virtual = get_virtual_addr(page);
-		bzero(pg_virtual, PAGE_SIZE);
+		/* bzero(pg_virtual, PAGE_SIZE); */
 
 		pdpt[pdpt_index] = (u64)page | 0x3 | flags;
 	}
@@ -152,7 +152,7 @@ void write_pagedir(struct pagedir *pgdir, void *physaddr, void *virtualaddr,
 		void *page = get_free_phys_page();
 		void *pg_virtual = get_virtual_addr(page);
 
-		bzero(pg_virtual, PAGE_SIZE);
+		/* bzero(pg_virtual, PAGE_SIZE); */
 		pdt[pdt_index] = (u64)page | 0x3 | flags;
 	}
 
@@ -162,6 +162,7 @@ void write_pagedir(struct pagedir *pgdir, void *physaddr, void *virtualaddr,
 	spinlock_unlock(&paging_spinlock);
 
 	invlpg((void *)virtual);
+	/* flush_tlb_full(); */
 }
 
 void *get_physaddr(void *virtualaddr)

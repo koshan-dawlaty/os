@@ -31,8 +31,9 @@ elf *parse_elf(int fd)
 {
 #ifdef CONFIG_x86_32
 	return parse_elf32(fd);
-#endif
+#else
 	return parse_elf64(fd);
+#endif
 }
 
 struct task *load_elf(elf *elf, int argc, char **argv)

@@ -1,4 +1,5 @@
 #include "gdt.h"
+#include "compiler.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -20,7 +21,7 @@ struct GDT_register
 {
 	uint16_t limit;
 	uint32_t base;
-} __attribute__((packed));
+} __packed;
 
 typedef uint32_t esp;
 typedef uint16_t ss;
@@ -69,7 +70,7 @@ struct tss_t
 	padding padding11;
 	reg iopb;
 	ext_reg ssp;
-} __attribute__((packed));
+} __packed;
 struct tss_t tss;
 
 uint64_t gdt[6] = {0};

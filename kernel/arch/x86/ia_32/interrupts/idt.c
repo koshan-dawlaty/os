@@ -1,4 +1,5 @@
 #include <drivers/character/mouse.h>
+#include <kernel/ps2.h>
 #include <interrupts/faults.h>
 #include <interrupts/idt.h>
 #include <interrupts/idt_internal.h>
@@ -7,11 +8,11 @@
 #include <kernel/ps2.h>
 #include <pit/pit.h>
 
-#include "ata/ata.h"
+#include <ata/ata.h>
 
-#include "kernel/keyboard.h"
-#include "keyboard/x86_keyboard.h"
-#include "utils.h"
+#include <kernel/keyboard.h>
+#include <keyboard/x86_keyboard.h>
+#include <utils.h>
 #include <kernel/interrupts.h>
 
 extern ISR_ATTRIBUTE void syscall_handler_asm(struct interrupt_frame *frame);
@@ -77,7 +78,7 @@ void init_idt()
 	{
 		add_idt_entry(
 			(IDT_entry){
-				(uint32_t)default_interrupt_handler,
+				(ptr_t)default_interrupt_handler,
 				8,
 				0x8E,
 			},
@@ -86,7 +87,7 @@ void init_idt()
 
 	init_faults();
 
-	add_idt_entry((IDT_entry){(uint32_t)ps2_int_handler_1, 0x8, 0x8E}, 0x21);
+	add_idt_entry((IDT_entry){(ptr_t)ps2_int_handler_1, 0x8, 0x8E}, 0x21);
 
 	add_idt_entry(
 		(IDT_entry){
@@ -96,24 +97,11 @@ void init_idt()
 		},
 		44);
 
-	/* add_idt_entry((IDT_entry){(uint32_t)ata_isr_2, 0x8, 0x8E}, 4 + 0x20); */
+	add_idt_entry((IDT_entry){(ptr_t)pit_handler, 0x8, 0x8E}, 0x20);
 
-	/* add_idt_entry((IDT_entry){(uint32_t)pit_handler, 0x8, 0x8E}, 0x20); */
-	add_idt_entry((IDT_entry){(uint32_t)pit_handler, 0x8, 0x8E}, 0x20);
-
-	// can use syscall instruction instead in long mode
-	add_idt_entry((IDT_entry){(uint32_t)syscall_handler_asm, 0x8, 0xEE}, 0x80);
+	add_idt_entry((IDT_entry){(ptr_t)syscall_handler_asm, 0x8, 0xEE}, 0x80);
 
 	load_idt();
-	/* outb(0x60, 0xFF); */
-	/* printf("%x\n", inb(0x60)); */
-	/* printf("%x\n", inb(0x60)); */
-
-	/* *(char *)(0x1) = 'a'; */
-
-	/* printf("calling interrupt\n"); */
-	/* asm volatile("int $0x50"); */
-	/* printf("called interrupt\n"); */
 }
 
 void register_interrupt_handler(int num, void *func, int_handler_flags flags)
@@ -129,7 +117,7 @@ void register_interrupt_handler(int num, void *func, int_handler_flags flags)
 		idt_flags = 0x8E;
 	}
 
-	add_idt_entry((IDT_entry){.offset = (uint32_t)func,
+	add_idt_entry((IDT_entry){.offset = (ptr_t)func,
 							  .segment_selector = 8,
 							  .flags = idt_flags},
 				  num);

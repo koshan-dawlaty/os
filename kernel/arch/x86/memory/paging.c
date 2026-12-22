@@ -72,7 +72,7 @@ struct pagedir *new_pagedir()
 	out->pgdir_virtual = get_free_pages(1);
 	bzero(out->pgdir_virtual, PAGE_SIZE);
 	out->pgdir = get_physaddr(out->pgdir_virtual);
-	out->pagetable = get_free_pages(1);
+	/* out->pagetable = get_free_pages(1); */
 
 #ifdef CONFIG_x86_32
 	out->pgdir_virtual[1023] =
@@ -90,7 +90,6 @@ void load_pgdir(struct pagedir *d)
 	/* printf("VIRTUAL ADDRESS:%p\n", d->pgdir_virtual); */
 
 	__asm__ volatile("mov %0, %%cr3" : : "r"(d->pgdir));
-
 
 	// probably useless
 	/* flush_tlb_full(); */

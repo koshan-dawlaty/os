@@ -1,3 +1,4 @@
+#include "memory/x86_paging.h"
 #include <gdt.h>
 #include <kernel/paging.h>
 
