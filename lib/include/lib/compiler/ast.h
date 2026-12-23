@@ -137,6 +137,7 @@ struct ast_type
 	size_t num_pointers;
 	char *name;
 };
+
 struct ast_type *ast_type_alloc(const char *name, size_t num_pointers);
 
 struct ast_literal
@@ -308,6 +309,7 @@ struct ast_function_declare
 	struct list args_head;
 
 	struct list block;
+
 };
 
 /* top level statements, like type / global variable definitions, and

@@ -5,6 +5,7 @@
 #include <lib/compiler/codegen.h>
 #include <lib/compiler/codegen_test123.h>
 #include <lib/compiler/ir.h>
+#include <lib/compiler/typecheck.h>
 #include <lib/list.h>
 #include <lib/log.h>
 #include <lib/utils.h>
@@ -37,20 +38,14 @@ char *read_file_buffer(const char *pathname)
 	return buf;
 }
 
-void ir_test()
+void test_program()
 {
 
 	const char *expr_str = MACRO_STR(
 
-		int f(int x) {
-			if (x > 10)
-			{
-				return 1;
-			}
-			return f(x + 1) + 1;
-		}
+		int f(char x) {}
 
-		int main() { return f(1); }
+		int main() { f(1); }
 
 	);
 
@@ -66,6 +61,13 @@ void ir_test()
 		ast_error_to_string(err, buf, 100);
 		PANIC("ast error:%s", buf);
 	}
+
+	struct typecheck_info info;
+	typecheck_info_init(&info);
+	typecheck_ast(&ast, &info);
+
+	return;
+
 	struct ir_program program;
 	ir_program_init(&program);
 	ir_generate_ast(&program, &ast);
@@ -136,7 +138,7 @@ int main(int argc, char **argv)
 {
 	if (argc <= 1)
 	{
-		ir_test();
+		test_program();
 	}
 	else
 	{

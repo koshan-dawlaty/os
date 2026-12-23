@@ -37,6 +37,7 @@ LIBS:=$(LIBS) $(KERNEL_ARCH_LIBS)
 	# compiler/interpreter.o \
 
 OBJS=\
+	compiler/typecheck.o \
 	compiler/ast.o \
 	compiler/codegen_x86_64.o \
 	compiler/codegen_test123.o \

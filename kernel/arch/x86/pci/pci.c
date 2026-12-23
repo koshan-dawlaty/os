@@ -67,7 +67,6 @@ void parse_device(uint8_t bus, uint8_t dev, uint8_t func)
 
 	if (base == 1 && sub == 1)
 	{
-		logd("ide controller found");
 		// ide controller
 
 		ata_bus_master_register = read_pci_config(bus, dev, func, 0x20);

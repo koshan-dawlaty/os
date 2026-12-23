@@ -123,6 +123,7 @@ struct hlist_head
 
 void hlist_push(struct hlist_head *head, struct hlist *list);
 
-#define hlist_for_each(pos, head) for (pos = (head).first; pos; pos = (pos)->next)
+#define hlist_for_each(pos, head)                                              \
+	for (pos = (head).first; pos; pos = (pos)->next)
 
 #endif
