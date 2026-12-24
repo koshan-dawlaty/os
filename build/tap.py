@@ -125,6 +125,7 @@ def main():
         print(f"{total_failed} tests failed")
     else:
         print("all tests passed")
+        exit(0)
 
 if __name__ == "__main__":
     main()

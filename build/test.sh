@@ -60,10 +60,11 @@ QEMU_PID=$!
 # echo $SERIAL_PIPE.out
 
 FILE_NAME="$SERIAL_PIPE.out"
-while [[ ! -p "$FILE_NAME" ]]; do
-    sleep 0.05
-done
-cat "$FILE_NAME" 2>/dev/null | python3 build/tap.py  # -v
+# while [[ ! -p "$FILE_NAME" ]]; do
+#     sleep 0.05
+# done
+# cat "$FILE_NAME" 2>/dev/null | python3 build/tap.py  # -v
+python3 build/tap.py < <(cat "$FILE_NAME")    
 # cat "$FILE_NAME" 
 
 kill $QEMU_PID 2>/dev/null
