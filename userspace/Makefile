@@ -210,7 +210,7 @@ $(BIN)/compiler$(TEST_SUFFIX) : $(OBJS_START_BIN) $(BIN)/c_compiler/compiler.o$(
 	$(CC) -o $@ $^ $(CFLAGS) $(UTIL_FLAG) -nostdlib -lgcc  -Ttext=0x300000   -DTESTS
 
 
-$(BIN)/codegen_tests$(TEST_SUFFIX) : $(OBJS_START_BIN) $(BIN)/c_compiler/codegen_tests.o$(TEST_SUFFIX)  $(START_OBJ) $(DEPENDENCIES)  $(OBJS_END_BIN)
+$(BIN)/codegen_tests$(TEST_SUFFIX) : $(OBJS_START_BIN) $(BIN)/c_compiler/codegen_tests.o$(TEST_SUFFIX) $(BIN)/c_compiler/compiler_tests.o$(TEST_SUFFIX)  $(START_OBJ) $(DEPENDENCIES)  $(OBJS_END_BIN)
 	@mkdir -p $(BIN)/$(dir $<)
 	$(CC) -o $@ $^ $(CFLAGS) $(UTIL_FLAG) -nostdlib -lgcc  -Ttext=0x300000   -DTESTS
 
