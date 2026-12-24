@@ -4,6 +4,7 @@
 #include <lib/compiler/typecheck.h>
 #include <lib/hash_table.h>
 #include <lib/list.h>
+#include <stdlib.h>
 
 bool typecheck_types_equal(struct typecheck_info *info,
 						   struct typecheck_type *one,
@@ -31,7 +32,10 @@ void typecheck_info_init(struct typecheck_info *info)
 
 	hashtable_add(info->types, &typecheck_type_alloc("int", 4)->hlist,
 				  hash_str("int"));
-
+	hashtable_add(info->types, &typecheck_type_alloc("short", 2)->hlist,
+				  hash_str("short"));
+	hashtable_add(info->types, &typecheck_type_alloc("char", 1)->hlist,
+				  hash_str("char"));
 }
 
 struct typecheck_var *typecheck_var_alloc(const char *name,
@@ -43,6 +47,16 @@ struct typecheck_var *typecheck_var_alloc(const char *name,
 	out->type = type;
 	out->num_pointers = num_pointers;
 	out->hlist = HLIST_INIT();
+	return out;
+}
+
+struct typecheck_arg *typecheck_arg_alloc(const char *name,
+										  struct typecheck_type *type)
+{
+	struct typecheck_arg *out = malloc(sizeof(struct typecheck_arg));
+	out->list = LIST_INIT();
+	out->name = strdup(name);
+	out->type = type;
 	return out;
 }
 
@@ -165,12 +179,18 @@ struct typecheck_type *typecheck_expr(struct typecheck_info *info,
 		break;
 	case AST_EXPRESSION_CALL:
 		return typecheck_function_call(info, &expr->call);
-	case AST_EXPRESSION_OPERATOR:
-		typecheck_expr(info, expr->lhs);
-		typecheck_expr(info, expr->rhs);
+	case AST_EXPRESSION_OPERATOR:;
+		struct typecheck_type *lhs = typecheck_expr(info, expr->lhs);
+		struct typecheck_type *rhs = typecheck_expr(info, expr->rhs);
+
+		/* TODO: this won't work for pointer arithmetic */
+		ASSERT(typecheck_types_equal(info, lhs, rhs),
+			   "types not equal in operator")
+		return lhs;
 		break;
 	case AST_EXPRESSION_UNARY_OPERATOR:
-		typecheck_expr(info, expr->unary_operator.expr);
+		/* TODO: check if operator is reference / dereference */
+		return typecheck_expr(info, expr->unary_operator.expr);
 		break;
 	}
 }
@@ -217,11 +237,24 @@ void typecheck_function(struct typecheck_info *info,
 	hashtable_add(info->functions, &func->hlist, hash_str(func->name));
 
 	struct list *pos;
+	list_for_each(pos, &ast_func->args_head)
+	{
+		struct ast_function_arg_def *arg_def =
+			containerof(pos, struct ast_function_arg_def, list);
+		struct typecheck_type *arg_type =
+			info_get_type(info, arg_def->type->name);
+		NOT_NULL(arg_type, "argument %s had invalid type of %s", arg_def->name,
+				 arg_def->type->name);
+
+		struct typecheck_arg *arg =
+			typecheck_arg_alloc(arg_def->name, arg_type);
+		list_push_end(&arg->list, &func->args_head);
+	}
+
 	list_for_each(pos, &ast_func->block)
 	{
 		struct ast_statement *statement =
 			containerof(pos, struct ast_statement, list);
-
 		typecheck_statement(info, statement);
 	}
 }
