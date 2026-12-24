@@ -13,7 +13,12 @@
 void exit(int status)
 {
 #ifdef __is_libk
+
+	/* the userspace test executable exiting can sometimes get in the way of the
+	 * test output, especially when verbose is enabled */
+#ifndef TESTS
 	logi("process exited with code %d", status);
+#endif
 	struct task *t = get_current_task();
 
 	/* printf("exit addr_space:%p\n", &t->addr_space); */

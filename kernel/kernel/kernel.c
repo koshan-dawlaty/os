@@ -207,7 +207,9 @@ void kernel_init()
 
 	array_macro_append(&input.test_patterns, "*");
 
+	tests_output_group_header("kernel tests");
 	tests_run_input(&input);
+	tests_output_group_end();
 	/* run_tests(); */
 #else
 	symbol_table_parse(); /* seems to break with tests */
@@ -285,6 +287,7 @@ void kmain()
 	create_device("/dev/mouse", mouse_get());
 #ifndef CONFIG_PLEASE_DONT_USE_THE_SERIAL_PORT
 	create_device("/dev/serial0", serial_cdev_create(0x3F8));
+	create_device("/dev/testserial", serial_cdev_create(0x2F8));
 #endif
 
 	/* ktask_run(t1, NULL); */
@@ -316,12 +319,12 @@ void kmain()
 	char *init_program_args[] = {"", NULL};
 
 #ifdef TESTS
-	/* execv("/bin/codegen_tests.test", (char *[]){"", NULL}); */
+	execv("/bin/userspace_tests.test", (char *[]){"", NULL});
 #else
-	init_program = "/bin/compiler";
+	/* init_program = "/bin/compiler"; */
 	/* init_program = "/bin/codegen_tests"; */
 	/* init_program = "/bin/userspace_tests"; */
-	/* init_program = "/bin/wm"; */
+	init_program = "/bin/wm";
 	/* init_program = "/bin/ls"; */
 	/* init_program = "/bin/asm"; */
 	/* init_program = "/bin/cat"; */

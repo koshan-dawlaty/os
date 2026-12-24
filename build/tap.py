@@ -1,65 +1,13 @@
-import re
 import time
 import argparse
-import sys
-import typing
+import os
+from sys import stdin, stdout
+from typing import TextIO, Tuple, List
 
 
 parser = argparse.ArgumentParser(prog="tap.py", description="", epilog="")
 parser.add_argument("-v", "--verbose", action="store_true")
 args = parser.parse_args()
-
-
-class TestResult:
-
-    def __init__(self, failed: bool, message: str) -> None:
-        self.failed = failed
-        self.message = message
-
-
-FAIL = "not ok"
-NOT_FAIL = "ok"
-
-
-def parse_result(s: str) -> TestResult:
-
-    failed = None
-
-    if s[: len(NOT_FAIL)] == NOT_FAIL:
-        failed = False
-    elif s[: len(FAIL)] == FAIL:
-        failed = True
-    else:
-        print(s)
-        exit(1)
-
-    message = s[s.index("-") + 1 : -1]
-    if message[0] == " ":
-        message = message[1:]
-
-    return TestResult(failed, message)
-
-
-def parse_plan(s: str) -> typing.Tuple[int, int]:
-
-    plan = s
-    match1 = re.search(r"\d+", plan)
-
-    if match1 == None:
-        print(f"first value in plan: {s} was invalid")
-        exit(1)
-    min_str = match1.group()
-
-    min = int(min_str)
-
-    match2 = re.search(r"\d+", plan[(len(min_str) + 2) :])
-    if match2 == None:
-        print("second value in plan was invalid")
-        exit(1)
-
-    max = int(match2.group())
-
-    return (min, max)
 
 
 def format_time(time: float) -> str:
@@ -86,74 +34,97 @@ def format_time(time: float) -> str:
 
     return output
 
+FAIL = "not ok"
+NOT_FAIL = "ok"
 
-def read_stdin():
 
-    i = 0
+class TestResult:
 
-    plan = None
-    failed = []
+    def __init__(self, failed: bool, message: str, time: float) -> None:
+        self.failed = failed
+        self.message = message
+        self.time = time
 
-    start = time.time()
-    total_start = time.time()
+    def display(self) -> None:
+        if args.verbose:
+            print(f"test {self.message} ran in {format_time(self.time)} and {"failed" if self.failed else "passed"}")
+        elif self.failed:
+            print(f"test {self.message} failed")
 
-    for line in sys.stdin:
+def parse_plan(line: str) -> Tuple[int, int]:
+    dot_start = line.find(".")
+    num1 = int(line[:dot_start])
+    num2 = int(line[dot_start + 2:])
+    return (min(num1, num2), max(num1, num2))
 
-        # line = line_bytes.decode()
+class TestGroupResult:
+     
 
-        if i == 0:
-            plan = parse_plan(line)
-            start = time.time()
-            if plan[0] != 1:
-                print(f"the first value in the plan {plan[0]}, {plan[1]} was not 1")
+    def __init__(self, input : TextIO):
+        self.results : List[TestResult] = []
+
+
+        plan_line = input.readline()
+        min, max = parse_plan(plan_line)        
+        assert min <= 1 and min >= 0
+        i = min
+        while i <= max:
+            time_start = time.time()
+            line = input.readline()
+            time_end = time.time()
+
+            failed = None
+            if line[:len(NOT_FAIL)] == NOT_FAIL: 
+                failed = False
+            elif line[:len(FAIL)] == FAIL: 
+                failed = True
+            else:
+                print(f"unknown start of test status for line {line}")
                 exit(1)
 
-        else:
+            message = line[line.find("-") + 2:-1]
 
-            result = parse_result(line)
+            self.results.append(TestResult(failed, message, time_end - time_start))
 
-            elapsed = format_time(time.time() - start)
+            i += 1
 
-            display_result(result, elapsed)
-
+    def display(self) -> int:
+        num_failed = 0
+        for result in self.results:
+            result.display()
             if result.failed:
-                failed.append(result)
+                num_failed += 1
 
-            start = time.time()
-
-        i += 1
-
-        if i == plan[1] + 1:
-            display_final(failed, format_time(time.time() - total_start))
-            sys.stdin.read(1)
-            read_stdin() 
-            # exit(0)
+        return num_failed
 
 
-def display_result(r: TestResult, time: str):
 
-    if not r.failed and not args.verbose:
-        return
-
-    message = "test " + r.message + " "
-
-    if r.failed:
-        message += "failed"
-    elif args.verbose:
-        message += "did not fail"
-
-    message += ", ran in " + time
-    print(message)
+def main():
 
 
-def display_final(failed: typing.List[TestResult], time: str):
-
-    if len(failed) == 0:
-        print("all tests passed")
+    os.set_blocking(stdout.fileno(), True)
+    total_failed = 0
+    while True:
+        line = stdin.readline() 
+        if line == "tests done\n":
+            break
+        assert line.startswith("group:"), "expected \"group: name\" at the start of a group"
+        name = line[len("group:"):-1]
+        result = TestGroupResult(stdin)
+        num_failed = result.display()
+        if num_failed != 0:
+            print(f"{num_failed} tests from group {name} failed")
+        else:
+            print(f"all tests from group {name} passed")
+        total_failed += num_failed
+         
+        line = stdin.readline() 
+        assert line.strip() == ("group end"), f"expected \"group end\" at the end of a group, not {line}"
+    
+    if total_failed != 0:
+        print(f"{total_failed} tests failed")
     else:
-        print(str(len(failed)) + " tests failed")
+        print("all tests passed")
 
-    print("tests ran in " + time)
-
-
-read_stdin()
+if __name__ == "__main__":
+    main()

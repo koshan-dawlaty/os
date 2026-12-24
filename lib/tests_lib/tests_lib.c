@@ -19,7 +19,7 @@
 
 static int failed = 0;
 
-int serialfd = 3;
+int serialfd = -1;
 
 void test_output(char c)
 {
@@ -27,7 +27,7 @@ void test_output(char c)
 	serial_write(TEST_OUTPUT_SERIAL_PORT, c);
 #else
 	write(serialfd, &c, 1);
-
+	/* write(3, &c, 1); */
 #endif
 }
 
@@ -37,6 +37,7 @@ void test_output_str(const char *str, size_t len)
 	serial_writestring(str, len, TEST_OUTPUT_SERIAL_PORT);
 #else
 	write(serialfd, str, len);
+	/* write(3, str, len); */
 
 #endif
 }
@@ -45,7 +46,8 @@ void test_init_output()
 {
 #ifdef __is_libk
 	serial_init(TEST_OUTPUT_SERIAL_PORT);
-
+#else
+	serialfd = open("/dev/testserial", O_WRONLY);
 #endif
 }
 
@@ -135,6 +137,23 @@ extern struct test __stop_test_vars;
 #define TESTS_LEN (&__stop_test_vars - &__start_test_vars)
 #define TESTS_ARRAY (&__start_test_vars)
 
+void tests_output_group_header(const char *group_name)
+{
+	test_output_str("group:", strlen("group:"));
+	test_output_str(group_name, strlen(group_name));
+	test_output_str("\n", 1);
+}
+
+void tests_output_group_end()
+{
+	test_output_str("group end\n", strlen("group end\n"));
+}
+
+void tests_output_all_groups_end()
+{
+	test_output_str("tests done\n", strlen("tests done\n"));
+}
+
 void tests_run_input(struct test_input *input)
 {
 
@@ -170,17 +189,4 @@ void tests_run_input(struct test_input *input)
 			}
 		}
 	}
-
-	if (any_failed)
-	{
-		logi("some tests failed");
-	}
-	else
-	{
-		logi("all tests passed");
-	}
-
-	/* end of input */
-	test_output('\n');
-	test_output(4);
 }

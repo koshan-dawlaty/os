@@ -61,5 +61,17 @@ int main()
 
 	array_macro_append(&input.test_patterns, "*");
 
+	test_init_output();
+
+	tests_output_group_header("userspace tests");
 	tests_run_input(&input);
+	tests_output_group_end();
+
+	execv("/bin/codegen_tests.test", (char*[]){"", NULL});
+
+	/* FIXME: this was moved to codegen tests, but once we are able to wait on
+	 * the codegen_tests process exiting, it can be moved back here, as it makes
+	 * more sense here */
+	/* tests_output_all_groups_end(); */
+	return 0;
 }

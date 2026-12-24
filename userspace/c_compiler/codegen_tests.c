@@ -602,7 +602,12 @@ int main()
 
 	array_macro_append(&input.test_patterns, "*");
 
-	tests_run_input(&input);
+	test_init_output();
 
+	tests_output_group_header("codegen tests");
+	tests_run_input(&input);
+	tests_output_group_end();
+
+	tests_output_all_groups_end();
 	return 0;
 }
