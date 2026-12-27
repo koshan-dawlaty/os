@@ -67,7 +67,7 @@ struct codegen_value
 	enum codegen_value_type
 	{
 		CODEGEN_VALUE_REGISTER,
-		/* refrence to something in memory */
+		/* reference to something in memory */
 		CODEGEN_VALUE_MEMORY,
 		CODEGEN_VALUE_IMMEDIATE,
 		CODEGEN_VALUE_STACK,
@@ -81,6 +81,8 @@ struct codegen_value
 			u8 reg;
 		} memory;
 	};
+
+	size_t size;
 };
 
 #define CODEGEN_VALUE_INIT(type, val) ((struct codegen_value){type, val})

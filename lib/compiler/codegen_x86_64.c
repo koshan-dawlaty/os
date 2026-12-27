@@ -46,11 +46,13 @@ extern int syscall_wrapper_asm(ptr_t ax, ptr_t bx, ptr_t cx, ptr_t dx, ptr_t si,
 #define REG_IS_EXTENDED(reg) (reg & 0b1000)
 
 struct codegen_value *codegen_value_alloc(enum codegen_value_type type,
-										  u64 value)
+										  u64 value, size_t size)
 {
 	struct codegen_value *out = malloc(sizeof(struct codegen_value));
 	out->type = type;
 	out->value = value;
+
+	out->size = size;
 	return out;
 }
 
@@ -98,6 +100,11 @@ u8 get_modrm(struct codegen_value *reg, struct codegen_value *rm)
 	}
 }
 
+static bool should_use_large_rex(struct codegen_value *value)
+{
+	return value->size == 8;
+}
+
 /* a value for rex that will never be valid */
 #define INVALID_REX 0
 
@@ -114,6 +121,11 @@ static u8 get_rex(struct codegen_value *reg, struct codegen_value *rm)
 	if (reg->type == CODEGEN_VALUE_REGISTER && REG_IS_EXTENDED(reg->reg))
 	{
 		out |= 0b100;
+	}
+
+	if (should_use_large_rex(reg) || should_use_large_rex(rm))
+	{
+		out |= 0b1000;
 	}
 
 	/* dont encode the rex pattern if it is not needed */
@@ -185,6 +197,17 @@ void generate_opcode(struct bytecode_array *code, u8 opcode,
 		rm = dest;
 		reg = src;
 	}
+
+	if (rm->size == 1 || reg->size == 1)
+	{
+		opcode &= ~1;
+	}
+	else
+	{
+		opcode |= 1;
+	}
+
+	logd("reg:%d rm:%d", reg->size, rm->size);
 
 	generate_opcode_bytes(code, get_rex(reg, rm), opcode, get_modrm(reg, rm));
 
@@ -271,14 +294,14 @@ struct codegen_value *raise_sp(struct bytecode_array *code)
 	code->stack_offset += 8;
 	generate_sub(code, &(struct codegen_value){CODEGEN_VALUE_REGISTER, 0b100},
 				 &(struct codegen_value){CODEGEN_VALUE_IMMEDIATE, 8});
-	return codegen_value_alloc(CODEGEN_VALUE_STACK, code->stack_offset);
+	return codegen_value_alloc(CODEGEN_VALUE_STACK, code->stack_offset, 8);
 }
 struct codegen_value *lower_sp(struct bytecode_array *code)
 {
 	code->stack_offset -= 8;
 	generate_add(code, &(struct codegen_value){CODEGEN_VALUE_REGISTER, 0b100},
 				 &(struct codegen_value){CODEGEN_VALUE_IMMEDIATE, 8});
-	return codegen_value_alloc(CODEGEN_VALUE_STACK, code->stack_offset);
+	return codegen_value_alloc(CODEGEN_VALUE_STACK, code->stack_offset, 8);
 }
 
 void generate_pop(struct bytecode_array *code, struct codegen_value *value)
@@ -438,7 +461,11 @@ struct codegen_value *codegen_convert_ir_value(struct bytecode_array *code,
 	switch (value->type)
 	{
 	case IR_VALUE_IMMEDIATE:
-		return codegen_value_alloc(CODEGEN_VALUE_IMMEDIATE, value->value);
+		/* maybe we don't want size for immediate? it might be better if
+		 * architecture specific code determines the size of any arbitrary
+		 * immediate, instead of the size being determined in ir or typecheck */
+		return codegen_value_alloc(CODEGEN_VALUE_IMMEDIATE, value->value,
+								   value->size);
 	case IR_VALUE_REIGSTER:;
 		struct codegen_func current_func =
 			array_at(&code->functions, code->functions.num - 1);
@@ -448,7 +475,8 @@ struct codegen_value *codegen_convert_ir_value(struct bytecode_array *code,
 		{
 			return codegen_value_alloc(
 				CODEGEN_VALUE_STACK,
-				code->stack_offset - ((reg_num - current_func.num_args) * 8));
+				code->stack_offset - ((reg_num - current_func.num_args) * 8),
+				value->size);
 		}
 		else
 		{
@@ -478,7 +506,10 @@ struct codegen_value *generate_push(struct bytecode_array *code,
 
 		code->stack_offset += 8;
 		array_macro_append_v(code, 0x50 + value->reg);
-		return codegen_value_alloc(CODEGEN_VALUE_STACK, code->stack_offset);
+		ASSERT(value->size <= 8,
+			   "can't push values larger than 8 bytes currently")
+		return codegen_value_alloc(CODEGEN_VALUE_STACK, code->stack_offset,
+								   value->size);
 	}
 	else
 	{
@@ -547,7 +578,10 @@ struct codegen_value *generate_mul(struct bytecode_array *code,
 								   struct codegen_value *two)
 {
 
-	struct codegen_value *out = codegen_value_alloc(CODEGEN_VALUE_REGISTER, 0);
+	/* FIXME: check if size is correct, it might be wrong as it writes to two
+	 * registers */
+	struct codegen_value *out =
+		codegen_value_alloc(CODEGEN_VALUE_REGISTER, 0, 8);
 	generate_mov(code, out, two);
 	generate_mov(code, &immediate_temp_reg, one);
 	generate_ax_opcode(code, 0xF7, 0b100, &immediate_temp_reg);
@@ -586,7 +620,8 @@ struct codegen_value *codegen_value_to_memory(struct bytecode_array *code,
 	case CODEGEN_VALUE_IMMEDIATE:
 	case CODEGEN_VALUE_STACK:
 		generate_mov(code, &memory_temp_reg, value);
-		return codegen_value_alloc(CODEGEN_VALUE_MEMORY, memory_temp_reg.reg);
+		return codegen_value_alloc(CODEGEN_VALUE_MEMORY, memory_temp_reg.reg,
+								   value->size);
 	default:
 		UNREACHABLE("not implemented");
 	}

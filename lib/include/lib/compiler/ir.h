@@ -74,8 +74,15 @@ struct ir_value
 		{
 			u64 addr;
 		} ptr;
-		u64 value;
+
+		/* immediate */
+		struct
+		{
+			u64 value;
+		};
 	};
+	/* immediate, register, ptr */
+	size_t size;
 
 	enum
 	{

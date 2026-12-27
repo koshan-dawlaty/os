@@ -17,6 +17,7 @@ struct ir_value *ir_value_alloc_reg(struct ir_func *func)
 	struct ir_value *out = malloc(sizeof(struct ir_value));
 	out->type = IR_VALUE_REIGSTER;
 	out->var.num = func->register_offset;
+	out->size = 1;
 	func->register_offset++;
 	return out;
 }
@@ -24,6 +25,7 @@ struct ir_value *ir_value_alloc_immediate(struct ir_func *func, ptr_t value)
 {
 	struct ir_value *out = malloc(sizeof(struct ir_value));
 	out->type = IR_VALUE_IMMEDIATE;
+	out->size = 1;
 	out->value = value;
 	return out;
 }
@@ -40,6 +42,7 @@ struct ir_value *ir_value_alloc_ptr(u64 addr)
 {
 	struct ir_value *out = malloc(sizeof(struct ir_value));
 	out->ptr.addr = addr;
+	out->size = 1;
 	return out;
 }
 
