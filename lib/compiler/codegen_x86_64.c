@@ -207,7 +207,6 @@ void generate_opcode(struct bytecode_array *code, u8 opcode,
 		opcode |= 1;
 	}
 
-	logd("reg:%d rm:%d", reg->size, rm->size);
 
 	generate_opcode_bytes(code, get_rex(reg, rm), opcode, get_modrm(reg, rm));
 

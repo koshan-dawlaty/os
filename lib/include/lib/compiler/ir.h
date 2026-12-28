@@ -95,22 +95,10 @@ struct ir_value
 struct ir_value *ir_value_alloc_immediate(struct ir_func *, ptr_t value);
 struct ir_value *ir_value_alloc_reg(struct ir_func *);
 
-struct ir_variable_version
-{
-	struct ir_value *var;
-	size_t scope_depth;
-};
-
 struct ir_variable
 {
 	char *name;
-
-	struct
-	{
-		struct ir_variable_version *items;
-		size_t num;
-		size_t capacity;
-	} values;
+	struct ir_value *val;
 };
 
 struct ir_variable *ir_variable_alloc(const char *name);

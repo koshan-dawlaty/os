@@ -17,7 +17,7 @@ struct ir_value *ir_value_alloc_reg(struct ir_func *func)
 	struct ir_value *out = malloc(sizeof(struct ir_value));
 	out->type = IR_VALUE_REIGSTER;
 	out->var.num = func->register_offset;
-	out->size = 1;
+	out->size = 4;
 	func->register_offset++;
 	return out;
 }
@@ -25,7 +25,7 @@ struct ir_value *ir_value_alloc_immediate(struct ir_func *func, ptr_t value)
 {
 	struct ir_value *out = malloc(sizeof(struct ir_value));
 	out->type = IR_VALUE_IMMEDIATE;
-	out->size = 1;
+	out->size = 4;
 	out->value = value;
 	return out;
 }
@@ -42,7 +42,7 @@ struct ir_value *ir_value_alloc_ptr(u64 addr)
 {
 	struct ir_value *out = malloc(sizeof(struct ir_value));
 	out->ptr.addr = addr;
-	out->size = 1;
+	out->size = 4;
 	return out;
 }
 
@@ -50,9 +50,7 @@ struct ir_variable *ir_variable_alloc(const char *name)
 {
 	struct ir_variable *out = malloc(sizeof(struct ir_variable));
 	out->name = strdup(name);
-	out->values.capacity = 0;
-	out->values.num = 0;
-	out->values.items = NULL;
+	out->val = NULL;
 	return out;
 }
 
@@ -86,11 +84,7 @@ struct ir_func *ir_func_alloc(struct ast_function_declare *func_def)
 			containerof(pos, struct ast_function_arg_def, list);
 
 		struct ir_variable *var = ir_variable_alloc(arg->name);
-
-		/* parameters use the first registers in the function */
-		struct ir_variable_version version = (struct ir_variable_version){
-			ir_value_alloc_reg(out), out->current_scope_depth};
-		array_macro_append(&var->values, version);
+		var->val = ir_value_alloc_reg(out);
 
 		ir_variable_append(out, var);
 		out->args_num++;
@@ -221,11 +215,8 @@ struct ir_value *ast_value_convert_ir(struct ir_func *func,
 		struct ir_variable *var = ir_variable_lookup(func, value.varname);
 
 		NOT_NULL(var, "undeclared variable %s", value.varname);
-
-		/* FIXME: this will make it so that the most recent version is always
-		 * used before converting to ssa, which is stupid */
-		struct ir_variable_version prev_version = var->values.items[0];
-		return prev_version.var;
+		
+		return var->val;
 	}
 	else
 	{
@@ -462,11 +453,6 @@ void ir_generate_expr_assign(struct ir_func *func, struct ast_expr *expr)
 		ir_generate_expr_impl(func, expr);
 	}
 
-	/* struct ir_instruction *result_op = IR_PROGRAM_CURRENT_INS(program); */
-	/* struct ir_variable_version version = (struct ir_variable_version){ */
-	/* /1* might be bad idea to take addr here *1/ */
-	/* &result_op->op, result, program->current_scope_depth}; */
-	/* array_macro_append(&var->values, version); */
 }
 
 void ir_generate_if_chain(struct ir_func *func, struct list *entries)
@@ -578,10 +564,7 @@ void ir_generate_statement(struct ir_func *func,
 		struct ir_value *val = ir_value_alloc_reg(func);
 		ir_generate_expr(func, val, statement->init_value);
 
-		struct ir_variable_version version =
-			/* taking address of op here might be stupid */
-			(struct ir_variable_version){val, func->current_scope_depth};
-		array_macro_append(&var->values, version);
+		var->val = val;	
 
 		break;
 	case AST_STATEMENT_RETURN:;
