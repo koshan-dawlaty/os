@@ -71,8 +71,8 @@ typecheck_function_alloc(const char *name, struct typecheck_type *return_type)
 	return out;
 }
 
-static struct typecheck_var *info_get_var(struct typecheck_info *info,
-										  const char *name)
+struct typecheck_var *typecheck_get_var(struct typecheck_info *info,
+										const char *name)
 
 {
 	struct hlist *pos;
@@ -89,8 +89,8 @@ static struct typecheck_var *info_get_var(struct typecheck_info *info,
 	return NULL;
 }
 
-static struct typecheck_function *info_get_func(struct typecheck_info *info,
-												const char *name)
+struct typecheck_function *typecheck_get_func(struct typecheck_info *info,
+											  const char *name)
 {
 	struct hlist *pos;
 	u32 name_hash = hash_str(name);
@@ -106,8 +106,8 @@ static struct typecheck_function *info_get_func(struct typecheck_info *info,
 	return NULL;
 }
 
-static struct typecheck_type *info_get_type(struct typecheck_info *info,
-											const char *name)
+struct typecheck_type *typecheck_get_type(struct typecheck_info *info,
+										  const char *name)
 {
 	struct hlist *pos;
 	u32 name_hash = hash_str(name);
@@ -135,7 +135,8 @@ struct typecheck_type *typecheck_expr(struct typecheck_info *info,
 struct typecheck_type *typecheck_function_call(struct typecheck_info *info,
 											   struct ast_function_call *call)
 {
-	struct typecheck_function *func = info_get_func(info, call->function_name);
+	struct typecheck_function *func =
+		typecheck_get_func(info, call->function_name);
 
 	struct list *call_pos;
 	struct list *pos;
@@ -166,14 +167,15 @@ struct typecheck_type *typecheck_expr(struct typecheck_info *info,
 	case AST_EXPRESSION_VALUE:
 		if (expr->value.is_var)
 		{
-			struct typecheck_var *var = info_get_var(info, expr->value.varname);
+			struct typecheck_var *var =
+				typecheck_get_var(info, expr->value.varname);
 			NOT_NULL(var, "undeclared variable %s", expr->value.varname);
 			return var->type;
 		}
 		else
 		{
 			/* TODO: determine type from length */
-			return info_get_type(info, "int");
+			return typecheck_get_type(info, "int");
 		}
 
 		break;
@@ -211,14 +213,15 @@ void typecheck_statement(struct typecheck_info *info,
 		break;
 	case AST_STATEMENT_DECLARE:;
 		struct typecheck_type *type =
-			info_get_type(info, statement->declared_type->name);
+			typecheck_get_type(info, statement->declared_type->name);
 		NOT_NULL(type, "undeclared type %s", statement->declared_type->name);
 
 		struct typecheck_var *new_var = typecheck_var_alloc(
 			statement->varname, type, statement->declared_type->num_pointers);
 
+		u32 hash = hash_str(statement->varname);
 		hashtable_add(info->variables, &new_var->hlist,
-					  hash_str(statement->declared_type->name));
+					  hash);
 
 		typecheck_expr(info, statement->init_value);
 		break;
@@ -229,7 +232,7 @@ void typecheck_function(struct typecheck_info *info,
 						struct ast_function_declare *ast_func)
 {
 	struct typecheck_type *return_type =
-		info_get_type(info, ast_func->return_type->name);
+		typecheck_get_type(info, ast_func->return_type->name);
 	NOT_NULL(return_type, "unknown type:%s", ast_func->return_type->name);
 
 	struct typecheck_function *func =
@@ -242,9 +245,17 @@ void typecheck_function(struct typecheck_info *info,
 		struct ast_function_arg_def *arg_def =
 			containerof(pos, struct ast_function_arg_def, list);
 		struct typecheck_type *arg_type =
-			info_get_type(info, arg_def->type->name);
+			typecheck_get_type(info, arg_def->type->name);
 		NOT_NULL(arg_type, "argument %s had invalid type of %s", arg_def->name,
 				 arg_def->type->name);
+
+		/* you could also have typecheck_get_var look at the current function
+		 * arguments instead of doing this */
+		struct typecheck_var *arg_var = typecheck_var_alloc(
+			arg_def->name, arg_type, arg_def->type->num_pointers);
+
+		hashtable_add(info->variables, &arg_var->hlist,
+					  hash_str(arg_def->name));
 
 		struct typecheck_arg *arg =
 			typecheck_arg_alloc(arg_def->name, arg_type);

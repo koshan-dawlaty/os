@@ -1,6 +1,7 @@
 #ifndef COMPILER_IR_H
 #define COMPILER_IR_H
 
+#include "lib/compiler/typecheck.h"
 #include <lib/compiler/ast.h>
 #include <types.h>
 
@@ -32,10 +33,14 @@ struct ir_func
 	size_t args_num;
 
 	char *name;
+
+	struct ir_program *prog;
 };
 
 struct ir_program
 {
+
+	struct typecheck_info *info;
 
 	/* this (and variables) should probably a hashmap but i dont want to make
 	 * one right now
@@ -93,7 +98,7 @@ struct ir_value
 };
 
 struct ir_value *ir_value_alloc_immediate(struct ir_func *, ptr_t value);
-struct ir_value *ir_value_alloc_reg(struct ir_func *);
+struct ir_value *ir_value_alloc_reg(struct ir_func *, struct typecheck_type *);
 
 struct ir_variable
 {

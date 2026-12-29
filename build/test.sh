@@ -64,7 +64,7 @@ FILE_NAME="$SERIAL_PIPE.out"
 #     sleep 0.05
 # done
 # cat "$FILE_NAME" 2>/dev/null | python3 build/tap.py  # -v
-python3 build/tap.py < <(cat "$FILE_NAME")    
+python3 build/tap.py -v < <(cat "$FILE_NAME")    
 # cat "$FILE_NAME" 
 
 kill $QEMU_PID 2>/dev/null

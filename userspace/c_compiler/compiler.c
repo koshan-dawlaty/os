@@ -43,11 +43,12 @@ void test_program()
 
 	const char *expr_str = MACRO_STR(
 
-
 		int main() {
-			int x = 255;
-			int y = x + 10;
-			return y;
+			int x = 456;
+			int *ptr = &x;
+			*ptr = 123;
+
+			return x + *ptr;
 		}
 
 	);
@@ -69,8 +70,7 @@ void test_program()
 	typecheck_info_init(&info);
 	typecheck_ast(&ast, &info);
 
-
-	struct ir_program program;
+	struct ir_program program = {.info = &info};
 	ir_program_init(&program);
 	ir_generate_ast(&program, &ast);
 	ir_display(&program, &LOG_INFO);

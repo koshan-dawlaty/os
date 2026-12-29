@@ -30,7 +30,11 @@ struct test_result *test_codegen_program(const char *program_str, int expected)
 		FAIL_TEST("ast error:%s", buf);
 	}
 
-	struct ir_program program;
+	struct typecheck_info info;
+	typecheck_info_init(&info);
+	typecheck_ast(&ast, &info);
+
+	struct ir_program program = {.info = &info};
 	ir_program_init(&program);
 	ir_generate_ast(&program, &ast);
 

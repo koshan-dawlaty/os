@@ -1,22 +1,36 @@
-#include "stddef.h"
 #include <container_of.h>
 #include <lib/array.h>
 #include <lib/assert.h>
 #include <lib/compiler/ast.h>
 #include <lib/compiler/ir.h>
+#include <lib/compiler/typecheck.h>
 #include <lib/list.h>
 #include <lib/log.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <types.h>
 
-/* these maybe shouldn't be a pointer, but we could add types to ir_value in the
- * future */
-struct ir_value *ir_value_alloc_reg(struct ir_func *func)
+/* takes the size from the other value */
+struct ir_value *ir_value_alloc_reg_other(struct ir_func *func,
+										  struct ir_value *value)
 {
 	struct ir_value *out = malloc(sizeof(struct ir_value));
 	out->type = IR_VALUE_REIGSTER;
 	out->var.num = func->register_offset;
+
+	out->size = value->size;
+	func->register_offset++;
+	return out;
+}
+
+struct ir_value *ir_value_alloc_reg(struct ir_func *func,
+									struct typecheck_type *type)
+{
+	struct ir_value *out = malloc(sizeof(struct ir_value));
+	out->type = IR_VALUE_REIGSTER;
+	out->var.num = func->register_offset;
+
 	out->size = 4;
 	func->register_offset++;
 	return out;
@@ -59,7 +73,7 @@ static void ir_variable_append(struct ir_func *func, struct ir_variable *var)
 	array_macro_append(&func->variables, var);
 }
 
-struct ir_func *ir_func_alloc(struct ast_function_declare *func_def)
+struct ir_func *ir_func_alloc(struct ir_program *program, const char *name)
 {
 	struct ir_func *out = malloc(sizeof(struct ir_func));
 	list_init_head(&out->instructions);
@@ -77,19 +91,25 @@ struct ir_func *ir_func_alloc(struct ast_function_declare *func_def)
 	out->variables.num = 0;
 	out->variables.capacity = 0;
 
+	out->prog = program;
+
+	struct typecheck_function *type_func =
+		typecheck_get_func(out->prog->info, name);
+
 	struct list *pos;
-	list_for_each(pos, &func_def->args_head)
+	list_for_each(pos, &type_func->args_head)
 	{
-		struct ast_function_arg_def *arg =
-			containerof(pos, struct ast_function_arg_def, list);
+		struct typecheck_arg *arg =
+			containerof(pos, struct typecheck_arg, list);
 
 		struct ir_variable *var = ir_variable_alloc(arg->name);
-		var->val = ir_value_alloc_reg(out);
+		var->val = ir_value_alloc_reg(
+			out, typecheck_get_type(out->prog->info, arg->name));
 
 		ir_variable_append(out, var);
 		out->args_num++;
 	}
-	out->name = strdup(func_def->name);
+	out->name = strdup(name);
 
 	return out;
 }
@@ -215,7 +235,7 @@ struct ir_value *ast_value_convert_ir(struct ir_func *func,
 		struct ir_variable *var = ir_variable_lookup(func, value.varname);
 
 		NOT_NULL(var, "undeclared variable %s", value.varname);
-		
+
 		return var->val;
 	}
 	else
@@ -241,7 +261,9 @@ struct ir_value *ir_generate_expr_impl(struct ir_func *func,
 	{
 	case AST_EXPRESSION_CALL:;
 
-		struct ir_value *return_value = ir_value_alloc_reg(func);
+		struct ir_value *return_value =
+			ir_value_alloc_reg(func, expr->call.return_type);
+
 		struct ir_instruction *call_inst =
 			ir_inst_alloc_call(expr->call.function_name, return_value);
 		struct list *pos;
@@ -260,7 +282,8 @@ struct ir_value *ir_generate_expr_impl(struct ir_func *func,
 	{
 		struct ir_value *value =
 			ir_generate_expr_impl(func, expr->unary_operator.expr);
-		struct ir_value *out = ir_value_alloc_reg(func);
+		/* FIXME: this won't work for & and * */
+		struct ir_value *out = ir_value_alloc_reg_other(func, value);
 		switch (expr->unary_operator.operator)
 		{
 		case TOKEN_STAR:;
@@ -285,9 +308,11 @@ struct ir_value *ir_generate_expr_impl(struct ir_func *func,
 	}
 	case AST_EXPRESSION_OPERATOR:;
 
-		struct ir_value *out = ir_value_alloc_reg(func);
 		struct ir_value *lhs = ir_generate_expr_impl(func, expr->lhs);
 		struct ir_value *rhs = ir_generate_expr_impl(func, expr->rhs);
+
+		/* FIXME: choose between lhs and rhs */
+		struct ir_value *out = ir_value_alloc_reg_other(func, lhs);
 
 		enum ir_operation_type op_type = IR_OP_INVALID;
 		switch (expr->operator)
@@ -434,7 +459,8 @@ void ir_generate_expr_assign(struct ir_func *func, struct ast_expr *expr)
 				 expr->lhs->unary_operator.operator == TOKEN_STAR)
 		{
 			lhs = ir_generate_expr_impl(func, expr->lhs->unary_operator.expr);
-			struct ir_value *rhs = ir_value_alloc_reg(func);
+			/* FIXME: type will probably be wrong */
+			struct ir_value *rhs = ir_value_alloc_reg_other(func, lhs);
 			ir_generate_expr(func, rhs, expr->rhs);
 
 			ir_add_instruction(func,
@@ -452,8 +478,9 @@ void ir_generate_expr_assign(struct ir_func *func, struct ast_expr *expr)
 	{
 		ir_generate_expr_impl(func, expr);
 	}
-
 }
+
+#define GET_CONDITIONAL_TYPE(func) typecheck_get_type(func->prog->info, "int")
 
 void ir_generate_if_chain(struct ir_func *func, struct list *entries)
 {
@@ -468,9 +495,11 @@ void ir_generate_if_chain(struct ir_func *func, struct list *entries)
 	{
 		struct ast_if_chain_entry *ent =
 			containerof(pos, struct ast_if_chain_entry, list);
-		struct ir_value *condition = ir_value_alloc_reg(func);
 		if (ent->expr != NULL)
 		{
+			/* probably shouldn't use int here */
+			struct ir_value *condition =
+				ir_value_alloc_reg(func, GET_CONDITIONAL_TYPE(func));
 			ir_generate_expr(func, condition, ent->expr);
 			func->current_scope_depth++;
 
@@ -521,7 +550,8 @@ void ir_generate_statement(struct ir_func *func,
 		struct ir_value *loop_start = ir_generate_label(func);
 		func->current_scope_depth++;
 
-		struct ir_value *condition = ir_value_alloc_reg(func);
+		struct ir_value *condition =
+			ir_value_alloc_reg(func, GET_CONDITIONAL_TYPE(func));
 		ir_generate_expr(func, condition, statement->while_statement.expr);
 
 		struct ir_instruction *cond_jump_op =
@@ -542,7 +572,8 @@ void ir_generate_statement(struct ir_func *func,
 		ir_generate_expr_assign(func, statement->for_statement.expr1);
 		struct ir_value *start_label = ir_generate_label(func);
 
-		struct ir_value *condition = ir_value_alloc_reg(func);
+		struct ir_value *condition =
+			ir_value_alloc_reg(func, GET_CONDITIONAL_TYPE(func));
 		ir_generate_expr(func, condition, statement->for_statement.expr2);
 
 		struct ir_instruction *cond_jump_op =
@@ -561,10 +592,12 @@ void ir_generate_statement(struct ir_func *func,
 	case AST_STATEMENT_DECLARE:;
 		struct ir_variable *var = ir_variable_alloc(statement->varname);
 		ir_variable_append(func, var);
-		struct ir_value *val = ir_value_alloc_reg(func);
+		struct ir_value *val = ir_value_alloc_reg(
+			func, typecheck_get_type(func->prog->info,
+									 statement->declared_type->name));
 		ir_generate_expr(func, val, statement->init_value);
 
-		var->val = val;	
+		var->val = val;
 
 		break;
 	case AST_STATEMENT_RETURN:;
@@ -573,7 +606,11 @@ void ir_generate_statement(struct ir_func *func,
 		 * register that would be automatically mapped to the architecture
 		 * return value */
 
-		struct ir_value *return_dest = ir_value_alloc_reg(func);
+		/* FIXME: type does not work with other return types, should get it from
+		 * func
+		 */
+		struct ir_value *return_dest = ir_value_alloc_reg(
+			func, typecheck_get_type(func->prog->info, "int"));
 		ir_generate_expr(func, return_dest, statement->expr);
 		ir_add_instruction(
 			func, ir_inst_alloc_op(IR_OP_RET, return_dest, NULL, NULL));
@@ -706,7 +743,8 @@ void ir_generate_ast(struct ir_program *program, struct ast *ast)
 		switch (statement->type)
 		{
 		case AST_TOP_STATEMENT_FUNC:;
-			struct ir_func *func = ir_func_alloc(statement->function);
+			struct ir_func *func =
+				ir_func_alloc(program, statement->function->name);
 			array_macro_append(&program->functions, func);
 			ir_generate_block(func, &statement->function->block);
 			break;

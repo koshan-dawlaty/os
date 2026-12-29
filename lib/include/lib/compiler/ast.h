@@ -58,6 +58,9 @@ struct ast
 	struct list top_statements_head;
 };
 
+/* this causes a recursive include above struct ast */
+#include <lib/compiler/typecheck.h>
+
 static inline void ast_init(struct ast *ast)
 {
 	list_init_head(&(ast)->top_statements_head);
@@ -169,6 +172,8 @@ struct ast_value
 		struct ast_literal literal;
 	};
 	bool is_var;
+
+	struct typecheck_type *type;
 };
 
 #define AST_VALUE_VAR(_var)                                                    \
@@ -186,6 +191,8 @@ struct ast_function_call
 {
 	struct list arguments_head;
 	char *function_name;
+
+	struct typecheck_type *return_type;
 };
 
 struct ast_expr
@@ -309,7 +316,6 @@ struct ast_function_declare
 	struct list args_head;
 
 	struct list block;
-
 };
 
 /* top level statements, like type / global variable definitions, and
