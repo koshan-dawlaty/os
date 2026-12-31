@@ -31,7 +31,7 @@ struct ir_value *ir_value_alloc_reg(struct ir_func *func,
 	out->type = IR_VALUE_REIGSTER;
 	out->var.num = func->register_offset;
 
-	out->size = 4;
+	out->size = type->size;
 	func->register_offset++;
 	return out;
 }
@@ -101,10 +101,12 @@ struct ir_func *ir_func_alloc(struct ir_program *program, const char *name)
 	{
 		struct typecheck_arg *arg =
 			containerof(pos, struct typecheck_arg, list);
-
+		struct typecheck_type *arg_type =
+			typecheck_get_type(out->prog->info, arg->type->name);
+		NOT_NULL(arg->type, "undeclared type %s in arg %s", arg->type->name,
+				 arg->name);
 		struct ir_variable *var = ir_variable_alloc(arg->name);
-		var->val = ir_value_alloc_reg(
-			out, typecheck_get_type(out->prog->info, arg->name));
+		var->val = ir_value_alloc_reg(out, arg_type);
 
 		ir_variable_append(out, var);
 		out->args_num++;
@@ -497,7 +499,6 @@ void ir_generate_if_chain(struct ir_func *func, struct list *entries)
 			containerof(pos, struct ast_if_chain_entry, list);
 		if (ent->expr != NULL)
 		{
-			/* probably shouldn't use int here */
 			struct ir_value *condition =
 				ir_value_alloc_reg(func, GET_CONDITIONAL_TYPE(func));
 			ir_generate_expr(func, condition, ent->expr);
@@ -592,9 +593,13 @@ void ir_generate_statement(struct ir_func *func,
 	case AST_STATEMENT_DECLARE:;
 		struct ir_variable *var = ir_variable_alloc(statement->varname);
 		ir_variable_append(func, var);
-		struct ir_value *val = ir_value_alloc_reg(
-			func, typecheck_get_type(func->prog->info,
-									 statement->declared_type->name));
+
+		struct typecheck_type *declared_type = typecheck_get_type(
+			func->prog->info, statement->declared_type->name);
+		NOT_NULL(declared_type, "undeclared type %s when declaring variable %s",
+				 statement->declared_type->name, statement->varname);
+
+		struct ir_value *val = ir_value_alloc_reg(func, declared_type);
 		ir_generate_expr(func, val, statement->init_value);
 
 		var->val = val;

@@ -83,15 +83,17 @@ class TestGroupResult:
                 exit(1)
 
             message = line[line.find("-") + 2:-1]
-
-            self.results.append(TestResult(failed, message, time_end - time_start))
+            
+            result = TestResult(failed, message, time_end - time_start)
+            self.results.append(result)
+            result.display()
 
             i += 1
 
-    def display(self) -> int:
+    def get_num_failed(self) -> int:
         num_failed = 0
         for result in self.results:
-            result.display()
+            
             if result.failed:
                 num_failed += 1
 
@@ -111,7 +113,7 @@ def main():
         assert line.startswith("group:"), "expected \"group: name\" at the start of a group"
         name = line[len("group:"):-1]
         result = TestGroupResult(stdin)
-        num_failed = result.display()
+        num_failed = result.get_num_failed()
         if num_failed != 0:
             print(f"{num_failed} tests from group {name} failed")
         else:

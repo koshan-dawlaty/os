@@ -44,11 +44,8 @@ void test_program()
 	const char *expr_str = MACRO_STR(
 
 		int main() {
-			int x = 456;
-			int *ptr = &x;
-			*ptr = 123;
-
-			return x + *ptr;
+			char x = 256;
+			return x;
 		}
 
 	);

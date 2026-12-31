@@ -92,7 +92,8 @@ u8 get_modrm(struct codegen_value *reg, struct codegen_value *rm)
 	}
 	else if (rm->type == CODEGEN_VALUE_MEMORY)
 	{
-		return 0b00000000 | BYTE_AS_RM(rm->memory.reg) | ((reg->value) << 3);
+		return 0b00000000 | BYTE_AS_RM(rm->memory.reg) |
+			   ((reg->value & 0b111) << 3);
 	}
 	else
 	{
@@ -156,7 +157,19 @@ void generate_sib_byte(struct bytecode_array *code,
 
 struct codegen_value immediate_temp_reg = {CODEGEN_VALUE_REGISTER, 1};
 struct codegen_value immediate_temp_reg2 = {CODEGEN_VALUE_REGISTER, 3};
-struct codegen_value stack_stack_temp_reg = {CODEGEN_VALUE_REGISTER, 0b110};
+
+/* FIXME: at some point we need to start zeroing stack values and the
+ * stack temp regsiter correctly, or use the size of the type for the
+ * size of the stack value, as if a 1 byte type is moved to it, and it
+ * has higher bits set, it will use those bits when accessing the
+ * stack value, even if the stack value is only 1 byte   */
+#define STACK_STACK_TEMP_REG_NUM 0b1110
+
+#define STACK_STACK_TEMP_REG(size)                                             \
+	(struct codegen_value)                                                     \
+	{                                                                          \
+		CODEGEN_VALUE_REGISTER, STACK_STACK_TEMP_REG_NUM, size                 \
+	}
 
 bool codegen_type_is_memory(enum codegen_value_type type)
 {
@@ -175,9 +188,11 @@ void generate_opcode(struct bytecode_array *code, u8 opcode,
 
 	if (codegen_type_is_memory(src->type) && codegen_type_is_memory(dest->type))
 	{
+		struct codegen_value *temp =
+			&STACK_STACK_TEMP_REG(MAX(src->size, dest->size));
 		/* this might end up being annoying to debug because of recursion */
-		generate_mov(code, &stack_stack_temp_reg, src);
-		src = &stack_stack_temp_reg;
+		generate_mov(code, temp, src);
+		src = temp;
 	}
 
 	struct codegen_value *reg, *rm;
@@ -227,7 +242,9 @@ void generate_opcode_mod(struct bytecode_array *code, u8 opcode, u8 mod,
 {
 	generate_opcode_bytes(
 		code,
-		get_rex(&(struct codegen_value){.type = CODEGEN_VALUE_IMMEDIATE, 0},
+		get_rex(&(struct codegen_value){.type = CODEGEN_VALUE_IMMEDIATE,
+										0,
+										.size = 0},
 				dest),
 		opcode, get_modrm_rm(mod, dest));
 

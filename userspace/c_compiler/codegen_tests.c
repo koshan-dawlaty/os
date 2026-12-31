@@ -594,6 +594,22 @@ TEST_CODEGEN(codegen_test_function_args4, MACRO_STR(
     }
 	), 12)
 
+/* FIXME: for the next tests it shouldl actually be an unsigned char but right now all types are unsigned */
+TEST_CODEGEN(codegen_test_char_limit_255, MACRO_STR(
+	int main() {
+       	char x = 256; 
+		return x;
+    }
+	), 0)
+
+/* TODO: maybe make a test for the actual int limit? */
+TEST_CODEGEN(codegen_test_int_limit_not_255, MACRO_STR(
+	int main() {
+       	int x = 256; 
+		return x;
+    }
+	), 256)
+
 // clang-format on
 //
 int main()
